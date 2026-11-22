@@ -28,7 +28,7 @@ permissions:
 
 concurrency:
   group: nowsecure-mobile-sbom-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   nowsecure:
