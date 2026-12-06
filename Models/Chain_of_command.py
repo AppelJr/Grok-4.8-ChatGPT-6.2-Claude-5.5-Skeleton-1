@@ -101,9 +101,28 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
 
     "Grok-4.7": {
         "provider": "xai",
-        "policy": "strict fallback",
+        "api_model_id": "grok-4.7",
+        "policy": "strict fallback; provider-documented current model",
         "role": "fallback",
         "enabled": True,
+        "context_window_tokens": 500000,
+        "input_price_per_million": 2.00,
+        "cached_input_price_per_million": 0.50,
+        "output_price_per_million": 6.00,
+        "documentation": "https://docs.x.ai/developers/models/grok-4.7",
+    },
+
+    "Grok-4.20-Multi-Agent": {
+        "provider": "xai",
+        "api_model_id": "grok-4.20-multi-agent-0309",
+        "policy": "multi-agent research and reasoning",
+        "role": "xai_multi_agent",
+        "enabled": True,
+        "context_window_tokens": 1000000,
+        "input_price_per_million": 1.25,
+        "cached_input_price_per_million": 0.20,
+        "output_price_per_million": 2.50,
+        "documentation": "https://docs.x.ai/developers/models/grok-4.20-multi-agent-0309",
     },
 
     # ------------------------------------------------------------------------
@@ -1034,8 +1053,8 @@ class ChainOfCommandRouter:
 
         if modality not in {"text", "voice"}:
             raise ValueError("modality must be 'text' or 'voice'")
-        if provider_preference not in {"default", "openai", "xai", "luna", "terra"}:
-            raise ValueError("provider_preference must be default, openai, xai, luna, or terra")
+        if provider_preference not in {"default", "openai", "xai", "luna", "terra", "xai_multi_agent"}:
+            raise ValueError("provider_preference must be default, openai, xai, luna, terra, or xai_multi_agent")
 
         request_lower = request.lower()
 
@@ -1100,7 +1119,13 @@ class ChainOfCommandRouter:
             return "GPT-6.1-Terra"
         if provider_preference == "luna":
             return "GPT-6-Luna"
+        if provider_preference == "xai_multi_agent":
+            if self.registry.get("Grok-4.20-Multi-Agent", {}).get("catalog_verified"):
+                return "Grok-4.20-Multi-Agent"
+            return "SuperGrok-4.8"
         if provider_preference == "xai":
+            if self.registry.get("Grok-4.7", {}).get("catalog_verified"):
+                return "Grok-4.7"
             return "SuperGrok-4.8"
 
         # Efficient high-volume requests use Luna.
