@@ -115,7 +115,14 @@ def _openai_catalog() -> list[dict[str, Any]]:
                 lifecycle = "retired" if shutdown <= datetime.now(timezone.utc) else "deprecated"
             except ValueError:
                 lifecycle = "unknown"
-        spec = OPENAI_DOC_SPECS.get(model_id, {})
+        spec = OPENAI_DOC_SPECS.get(model_id)
+        if spec is None and _is_role_candidate("openai", model_id):
+            try:
+                spec = _fetch_model_doc_spec("openai", model_id)
+                OPENAI_DOC_SPECS[model_id] = spec
+            except Exception:
+                spec = {}
+        spec = spec or {}
         output.append({
             "provider": "openai",
             "id": model_id,
@@ -166,6 +173,12 @@ def _anthropic_catalog() -> list[dict[str, Any]]:
             if not isinstance(model_id, str):
                 continue
             pricing = ANTHROPIC_DOC_SPECS.get(model_id)
+            if pricing is None and _is_role_candidate("anthropic", model_id):
+                try:
+                    pricing = _fetch_model_doc_spec("anthropic", model_id)
+                    ANTHROPIC_DOC_SPECS[model_id] = pricing
+                except Exception:
+                    pricing = None
             output.append({
                 "provider": "anthropic",
                 "id": model_id,
@@ -224,7 +237,14 @@ def _xai_catalog() -> list[dict[str, Any]]:
         model_id = item.get("id") or item.get("name")
         if not isinstance(model_id, str):
             continue
-        spec = XAI_DOC_SPECS.get(model_id, {})
+        spec = XAI_DOC_SPECS.get(model_id)
+        if spec is None and _is_role_candidate("xai", model_id):
+            try:
+                spec = _fetch_model_doc_spec("xai", model_id)
+                XAI_DOC_SPECS[model_id] = spec
+            except Exception:
+                spec = {}
+        spec = spec or {}
         output.append({
             "provider": "xai",
             "id": model_id,
@@ -298,6 +318,78 @@ def _fetch_documented_replacements(provider: str) -> dict[str, str]:
         for source_id in sources:
             replacements[source_id] = target
     return replacements
+
+def _is_role_candidate(provider: str, model_id: str) -> bool:
+    if re.search(r"-20\d{2}", model_id):
+        return False
+    return any(
+        binding["provider"] == provider
+        and any(re.fullmatch(pattern, model_id) for pattern in binding.get("family_patterns", []))
+        for binding in ROLE_BINDINGS.values()
+    )
+
+def _token_value(document: str, labels: tuple[str, ...]) -> int | None:
+    for label in labels:
+        match = re.search(
+            rf"(?:^|\n)\s*(?:#+\s*)?{label}\s*(?:\n|:)\s*([0-9][0-9,]*(?:\.[0-9]+)?\s*[KMB]?)",
+            document,
+            flags=re.IGNORECASE,
+        )
+        if not match:
+            continue
+        raw = match.group(1).replace(",", "").replace(" ", "").upper()
+        multiplier = 1
+        if raw.endswith("K"):
+            multiplier, raw = 1000, raw[:-1]
+        elif raw.endswith("M"):
+            multiplier, raw = 1000000, raw[:-1]
+        elif raw.endswith("B"):
+            multiplier, raw = 1000000000, raw[:-1]
+        return int(float(raw) * multiplier)
+    return None
+
+def _price_value(document: str, labels: tuple[str, ...]) -> float | None:
+    for label in labels:
+        match = re.search(
+            rf"(?:^|\n)\s*(?:#+\s*)?{label}\s*(?:\n|:)\s*(?:From\s+)?\$([0-9]+(?:\.[0-9]+)?)",
+            document,
+            flags=re.IGNORECASE,
+        )
+        if match:
+            return float(match.group(1))
+    return None
+
+def _fetch_model_doc_spec(provider: str, model_id: str) -> dict[str, Any]:
+    if provider == "openai":
+        url = f"{DOCS['openai']['models']}/{urllib.parse.quote(model_id)}.md"
+    elif provider == "anthropic":
+        slug = model_id.removeprefix("claude-")
+        url = f"https://platform.claude.com/docs/en/models/{urllib.parse.quote(slug)}/overview.md"
+    elif provider == "xai":
+        url = f"https://docs.x.ai/developers/models/{urllib.parse.quote(model_id)}"
+    else:
+        raise ValueError("unsupported provider documentation source")
+    request = urllib.request.Request(
+        url,
+        headers={"Accept": "text/markdown,text/plain", "User-Agent": "Sovereignty-Model-Lifecycle/6.2"},
+    )
+    with urllib.request.urlopen(request, timeout=12) as response:
+        document = response.read().decode("utf-8", errors="replace")
+    spec = {
+        "max_input_tokens": _token_value(document, ("max input(?: tokens)?",)),
+        "context_window_tokens": _token_value(document, ("context window",)),
+        "max_output_tokens": _token_value(document, ("max output(?: tokens)?",)),
+        "input_price_per_million": _price_value(document, ("input pricing", "input")),
+        "cached_input_price_per_million": _price_value(document, ("cached input",)),
+        "output_price_per_million": _price_value(document, ("output pricing", "output")),
+        "parameter_count": None,
+        "parameter_count_status": "NOT_PUBLISHED",
+        "documentation": {"model_page": url},
+        "metadata_source": f"{provider} official model documentation",
+    }
+    if spec["context_window_tokens"] is None and spec["max_input_tokens"] is None:
+        raise ValueError("provider model documentation did not publish token limits")
+    return spec
 
 PROVIDERS = {
     "openai": _openai_catalog,
