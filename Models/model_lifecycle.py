@@ -422,7 +422,11 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
 def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: str, *,
                            accepted: bool = False, retention_accepted: bool = False,
                            expected_version: str = "6.2") -> dict[str, Any]:
-    """Apply a verified release manifest to an in-memory registry after GateOne acceptance."""
+    """Apply a hash-verified manifest after an explicit owner acceptance flag.
+
+    This flag is not a signed GateOne receipt; production GateOne signature
+    verification remains an external authorization boundary.
+    """
     if not accepted:
         return {"status": "AWAITING_GATEONE_ACCEPTANCE", "applied": False}
     if not manifest_path:
