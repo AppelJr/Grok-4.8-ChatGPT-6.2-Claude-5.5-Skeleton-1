@@ -511,6 +511,7 @@ def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: s
         "disabled_optional": sorted(set(disabled)),
         "manifest_sha256": digest,
         "release_version": expected_version,
+        "anthropic_retention_accepted": retention_accepted,
     }
 
 def main() -> int:
