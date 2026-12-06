@@ -4,7 +4,12 @@ import json
 import unittest
 from tempfile import TemporaryDirectory
 
-from Models.model_lifecycle import apply_release_manifest, build_release_candidate
+from Models.model_lifecycle import (
+    _price_value,
+    _token_value,
+    apply_release_manifest,
+    build_release_candidate,
+)
 from Models.waste_management import TokenUsage, WasteManager
 from Models.Chain_of_command import MODEL_REGISTRY, ChainOfCommandRouter
 
@@ -114,6 +119,32 @@ class ModelLifecycleTests(unittest.TestCase):
         self.assertEqual(result["status"], "APPLIED_IN_MEMORY")
         self.assertEqual(registry["GPT-6-Luna"]["api_model_id"], "gpt-6-luna")
         self.assertTrue(registry["Claude-Mythos-5.2"]["enabled"])
+
+    def test_provider_documentation_parser_extracts_token_and_price_specs(self):
+        document = """## Context window
+1.05M tokens
+
+## Max input tokens
+922,000
+
+## Max output tokens
+128K tokens
+
+## Input pricing
+$8.00 / MTok
+
+## Cached input
+$0.40 / MTok
+
+## Output pricing
+$40.00 / MTok
+"""
+        self.assertEqual(_token_value(document, ("context window",)), 1050000)
+        self.assertEqual(_token_value(document, ("max input(?: tokens)?",)), 922000)
+        self.assertEqual(_token_value(document, ("max output(?: tokens)?",)), 128000)
+        self.assertEqual(_price_value(document, ("input pricing", "input")), 8.0)
+        self.assertEqual(_price_value(document, ("cached input",)), 0.4)
+        self.assertEqual(_price_value(document, ("output pricing", "output")), 40.0)
 
     def test_deprecated_model_is_not_selected(self):
         catalog = {
