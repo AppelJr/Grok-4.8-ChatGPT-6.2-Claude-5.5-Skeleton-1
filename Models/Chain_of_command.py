@@ -1441,6 +1441,25 @@ def main() -> int:
         judge=judge,
     )
 
+    if router.model_manifest_status.get("status") != "NOT_CONFIGURED":
+        evidence.append({
+            "event": "MODEL_MANIFEST_LIFECYCLE",
+            "who": "ChainOfCommandRouter",
+            "what": "load_and_apply_model_manifest",
+            "when": utc_timestamp(),
+            "where": "local_runtime",
+            "why": "release-time provider model lifecycle resolution",
+            "how": "verified manifest hash plus explicit GateOne acceptance flag",
+            "authorization": "SOVEREIGN_MODEL_MANIFEST_ACCEPTED=1" if router.model_manifest_status.get("applied") or router.model_manifest_status.get("status") == "APPLIED_IN_MEMORY" else "not_accepted",
+            "memory_loaded": False,
+            "network_accessed": False,
+            "files_changed": False,
+            "result": router.model_manifest_status.get("status"),
+            "manifest_sha256": router.model_manifest_status.get("manifest_sha256"),
+            "release_version": router.model_manifest_status.get("release_version"),
+            "applied_roles": router.model_manifest_status.get("applied", []),
+        })
+
     try:
 
         routing = router.route(
