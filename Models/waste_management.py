@@ -117,6 +117,59 @@ class WasteManager:
             "loss_prevention": loss_status,
         })
 
+    def record_provider_usage(self, provider_payload: Mapping[str, Any], *,
+                              session_id: str, model_role: str,
+                              discarded_tokens: int = 0,
+                              retained_tokens: int = 0,
+                              hydrated_tokens: int = 0,
+                              rehydrated_tokens: int = 0) -> dict[str, Any]:
+        """Record only provider-supplied usage counters; never inspect content."""
+        usage = provider_payload.get("usage")
+        if not isinstance(usage, Mapping):
+            return self._emit("TOKEN_ACCOUNTING_UNREPORTED", {
+                "session_id": session_id,
+                "model_role": model_role,
+                "reason_code": "PROVIDER_USAGE_MISSING",
+                "loss_prevention": "UNREPORTED",
+            })
+        input_tokens = usage.get("input_tokens", usage.get("prompt_tokens"))
+        output_tokens = usage.get("output_tokens", usage.get("completion_tokens"))
+        if not isinstance(input_tokens, int) or isinstance(input_tokens, bool):
+            return self._emit("TOKEN_ACCOUNTING_UNREPORTED", {
+                "session_id": session_id,
+                "model_role": model_role,
+                "reason_code": "INPUT_TOKEN_COUNT_MISSING",
+                "loss_prevention": "UNREPORTED",
+            })
+        if not isinstance(output_tokens, int) or isinstance(output_tokens, bool):
+            return self._emit("TOKEN_ACCOUNTING_UNREPORTED", {
+                "session_id": session_id,
+                "model_role": model_role,
+                "reason_code": "OUTPUT_TOKEN_COUNT_MISSING",
+                "loss_prevention": "UNREPORTED",
+            })
+        input_details = usage.get("input_tokens_details") or usage.get("prompt_tokens_details") or {}
+        output_details = usage.get("output_tokens_details") or usage.get("completion_tokens_details") or {}
+        cached = usage.get("cache_read_input_tokens", input_details.get("cached_tokens", 0))
+        reasoning = output_details.get("reasoning_tokens", 0)
+        if not isinstance(cached, int) or not isinstance(reasoning, int):
+            raise ValueError("provider usage detail counters must be integers")
+        return self.record_usage(
+            TokenUsage(
+                input_tokens=input_tokens,
+                output_tokens=output_tokens,
+                cached_input_tokens=cached,
+                reasoning_tokens=reasoning,
+                discarded_tokens=discarded_tokens,
+                retained_tokens=retained_tokens,
+                hydrated_tokens=hydrated_tokens,
+                rehydrated_tokens=rehydrated_tokens,
+                generated_tokens=input_tokens + output_tokens,
+            ),
+            session_id=session_id,
+            model_role=model_role,
+        )
+
     def dehydrate(self, state: Mapping[str, Any], *, session_id: str,
                   sequence: int, epoch: int) -> dict[str, Any]:
         """Create a compressed, integrity-bound local checkpoint.
