@@ -39,14 +39,14 @@ DOCS = {
 
 # Stable Sovereignty roles; provider model IDs are deliberately separate.
 ROLE_BINDINGS = {
-    "luna": {"provider": "openai", "preferred_ids": ["gpt-6-luna"], "purpose": "efficient_high_volume", "required": True},
-    "terra": {"provider": "openai", "preferred_ids": ["gpt-6.1-terra"], "purpose": "visual_reasoning_and_computer_use", "required": True},
-    "sol": {"provider": "openai", "preferred_ids": ["gpt-6.2-sol"], "purpose": "general_reasoning_and_agents", "required": True},
-    "astra": {"provider": "openai", "preferred_ids": ["gpt-6.2-astra"], "purpose": "highest_reasoning_and_coding", "required": True},
-    "cyber_primary": {"provider": "openai", "preferred_ids": ["gpt-6-cyber"], "purpose": "authorized_defensive_security", "required": True},
-    "cyber_compat": {"provider": "openai", "preferred_ids": ["gpt-5.6-cyber"], "purpose": "authorized_defensive_security_compatibility", "required": False},
-    "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "purpose": "long_horizon_reasoning", "required": True},
-    "claude_review": {"provider": "anthropic", "preferred_ids": ["claude-opus-5-5", "claude-sonnet-5-5"], "purpose": "review_and_coding", "required": True},
+    "luna": {"provider": "openai", "preferred_ids": ["gpt-6-luna"], "family_patterns": [r"^gpt-[0-9.]+-luna(?:-[0-9]{4}.*)?$"], "purpose": "efficient_high_volume", "required": True},
+    "terra": {"provider": "openai", "preferred_ids": ["gpt-6.1-terra"], "family_patterns": [r"^gpt-[0-9.]+-terra(?:-[0-9]{4}.*)?$"], "purpose": "visual_reasoning_and_computer_use", "required": True},
+    "sol": {"provider": "openai", "preferred_ids": ["gpt-6.2-sol"], "family_patterns": [r"^gpt-[0-9.]+-sol(?:-[0-9]{4}.*)?$"], "purpose": "general_reasoning_and_agents", "required": True},
+    "astra": {"provider": "openai", "preferred_ids": ["gpt-6.2-astra"], "family_patterns": [r"^gpt-[0-9.]+-astra(?:-[0-9]{4}.*)?$"], "purpose": "highest_reasoning_and_coding", "required": True},
+    "cyber_primary": {"provider": "openai", "preferred_ids": ["gpt-6-cyber"], "family_patterns": [r"^gpt-[0-9.]+-cyber$"], "purpose": "authorized_defensive_security", "required": True},
+    "cyber_compat": {"provider": "openai", "preferred_ids": ["gpt-5.6-cyber"], "family_patterns": [], "purpose": "authorized_defensive_security_compatibility", "required": False},
+    "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "family_patterns": [r"^claude-fable-[0-9.]+$", r"^claude-mythos-[0-9.]+$"], "purpose": "long_horizon_reasoning", "required": True},
+    "claude_review": {"provider": "anthropic", "preferred_ids": ["claude-opus-5-5", "claude-sonnet-5-5"], "family_patterns": [r"^claude-opus-[0-9.]+$", r"^claude-sonnet-[0-9.]+$"], "purpose": "review_and_coding", "required": True},
 }
 
 # Explicit provider-documented replacement relationships only.
@@ -293,17 +293,36 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
     for role, binding in ROLE_BINDINGS.items():
         provider = binding["provider"]
         selected = None
-        for model_id in binding["preferred_ids"]:
-            candidate = by_provider_id.get((provider, model_id))
-            if candidate and candidate.get("lifecycle") not in ("deprecated", "retired"):
-                selected = candidate
+        # Prefer the newest provider-listed active model in the same documented role family.
+        # The provider catalog's creation date is the ordering signal; no version is guessed.
+        for pattern in binding.get("family_patterns", []):
+            family = [
+                model for model in catalog.get("models", [])
+                if model.get("provider") == provider
+                and isinstance(model.get("id"), str)
+                and re.fullmatch(pattern, model["id"])
+                and model.get("lifecycle") == "active"
+            ]
+            if family:
+                family.sort(key=lambda model: str(model.get("created_at") or ""), reverse=True)
+                selected = family[0]
                 break
-            if candidate and candidate.get("replacement_id"):
-                replacement = by_provider_id.get((provider, candidate["replacement_id"]))
-                if replacement and replacement.get("lifecycle") == "active":
-                    selected = replacement
+        if selected is None:
+            for model_id in binding["preferred_ids"]:
+                candidate = by_provider_id.get((provider, model_id))
+                if candidate and candidate.get("lifecycle") == "active":
+                    selected = candidate
                     break
+                if candidate and candidate.get("replacement_id"):
+                    replacement = by_provider_id.get((provider, candidate["replacement_id"]))
+                    if replacement and replacement.get("lifecycle") == "active":
+                        selected = replacement
+                        break
         if selected:
+            if binding.get("required", True) and (
+                selected.get("max_input_tokens") is None or selected.get("max_output_tokens") is None
+            ):
+                blockers.append(f"{role}: official input/output token limits are not confirmed for {selected['id']}")
             roles[role] = {
                 "provider": provider,
                 "api_model_id": selected["id"],
@@ -331,6 +350,11 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
         "provider_status": catalog.get("providers", {}),
         "promotion": "BLOCKED" if blockers else "CANDIDATE_ONLY",
         "blockers": blockers,
+        "warnings": [
+            f"{role}: optional compatibility model is not active"
+            for role, value in roles.items()
+            if value.get("status") == "UNRESOLVED_OPTIONAL"
+        ],
         "invariants": {
             "no_automatic_production_promotion": True,
             "no_unverified_replacement": True,
