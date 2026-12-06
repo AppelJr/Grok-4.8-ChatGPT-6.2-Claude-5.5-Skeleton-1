@@ -331,6 +331,7 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
     by_provider_id = {(m.get("provider"), m.get("id")): m for m in catalog.get("models", [])}
     roles: dict[str, Any] = {}
     blockers: list[str] = []
+    documentation_status = catalog.get("documentation", {})
     for provider in ("openai", "anthropic"):
         if documentation_status.get(provider, {}).get("status") != "PASS":
             blockers.append(f"{provider}: official deprecation documentation was not refreshed")
