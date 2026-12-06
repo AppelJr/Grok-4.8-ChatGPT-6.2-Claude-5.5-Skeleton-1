@@ -478,7 +478,7 @@ def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: s
             continue
         model_id = value.get("api_model_id")
         if not model_id or value.get("status", "").startswith("UNRESOLVED"):
-            if role in {"cyber_compat", "claude_cyber", "xai_primary"}:
+            if role in {"cyber_compat", "claude_reasoning", "claude_cyber", "xai_primary"}:
                 registry[target]["enabled"] = False
                 registry[target]["catalog_verified"] = False
                 registry[target]["execution_status"] = "not_available_in_verified_catalog"
