@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Provider-document-driven model discovery and release candidate generation.
+
+No model execution occurs here. Secrets are read only from environment variables.
+Unknown provider metadata stays null; no parameter counts or limits are invented.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+DOCS = {
+    "openai": {
+        "models": "https://developers.openai.com/api/docs/models",
+        "deprecations": "https://developers.openai.com/api/docs/deprecations",
+        "api": "https://platform.openai.com/docs/api-reference/models/list",
+    },
+    "anthropic": {
+        "models": "https://platform.claude.com/docs/en/models/overview",
+        "deprecations": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+        "api": "https://platform.claude.com/docs/en/api/models/list",
+    },
+    "xai": {
+        "models": "https://docs.x.ai/docs/models",
+        "api": "https://api.x.ai/docs/",
+    },
+}
+
+# Stable Sovereignty roles; provider model IDs are deliberately separate.
+ROLE_BINDINGS = {
+    "luna": {"provider": "openai", "preferred_ids": ["gpt-6-luna"], "purpose": "efficient_high_volume"},
+    "terra": {"provider": "openai", "preferred_ids": ["gpt-6.1-terra"], "purpose": "visual_reasoning_and_computer_use"},
+    "sol": {"provider": "openai", "preferred_ids": ["gpt-6.2-sol"], "purpose": "general_reasoning_and_agents"},
+    "astra": {"provider": "openai", "preferred_ids": ["gpt-6.2-astra"], "purpose": "highest_reasoning_and_coding"},
+    "cyber_primary": {"provider": "openai", "preferred_ids": ["gpt-6-cyber"], "purpose": "authorized_defensive_security"},
+    "cyber_compat": {"provider": "openai", "preferred_ids": ["gpt-5.6-cyber"], "purpose": "authorized_defensive_security_compatibility"},
+    "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "purpose": "long_horizon_reasoning"},
+    "claude_review": {"provider": "anthropic", "preferred_ids": ["claude-opus-5-5", "claude-sonnet-5-5"], "purpose": "review_and_coding"},
+}
+
+# Explicit provider-documented replacement relationships only.
+DOCUMENTED_REPLACEMENTS = {
+    "openai": {
+        "gpt-5": "gpt-6.2-sol",
+        "gpt-5-mini": "gpt-6.1-terra",
+        "gpt-5-nano": "gpt-6-luna",
+        "o3": "gpt-6.2-sol",
+        "o3-pro": "gpt-6.2-sol",
+        "gpt-5.4-nano": "gpt-6-luna",
+        "gpt-5.1": "gpt-6.2-sol",
+        "gpt-5.6-cyber": "gpt-6-cyber",
+    },
+    "anthropic": {
+        "claude-opus-4-5-20251101": "claude-opus-5-5",
+        "claude-sonnet-4-5-20250929": "claude-sonnet-5-5",
+        "claude-opus-4-1-20250805": "claude-opus-4-8",
+        "claude-sonnet-4-20250514": "claude-sonnet-5-5",
+        "claude-opus-4-20250514": "claude-opus-4-8",
+    },
+    "xai": {},
+}
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+def _request_json(url: str, headers: dict[str, str], timeout: int = 15) -> dict[str, Any]:
+    request = urllib.request.Request(url, headers={"Accept": "application/json", **headers})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        if response.status != 200:
+            raise RuntimeError(f"HTTP {response.status} from provider catalog")
+        payload = json.loads(response.read().decode("utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError("Provider returned a non-object JSON response")
+    return payload
+
+def _items(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    for key in ("data", "models", "language_models"):
+        value = payload.get(key)
+        if isinstance(value, list):
+            return [item for item in value if isinstance(item, dict)]
+    return []
+
+def _openai_catalog() -> list[dict[str, Any]]:
+    key = os.getenv("OPENAI_API_KEY")
+    if not key:
+        raise RuntimeError("OPENAI_API_KEY is not configured")
+    payload = _request_json("https://api.openai.com/v1/models", {"Authorization": f"Bearer {key}"})
+    output = []
+    for item in _items(payload):
+        model_id = item.get("id")
+        if not isinstance(model_id, str):
+            continue
+        output.append({
+            "provider": "openai",
+            "id": model_id,
+            "display_name": model_id,
+            "created_at": item.get("created"),
+            "lifecycle": "unknown",
+            "shutdown_date": item.get("shutdown_date"),
+            "max_input_tokens": None,
+            "max_output_tokens": None,
+            "parameter_count": None,
+            "modalities": None,
+            "pricing": None,
+            "replacement_id": DOCUMENTED_REPLACEMENTS["openai"].get(model_id),
+            "documentation": DOCS["openai"],
+            "metadata_source": "OpenAI Models API; limits/specs from official model docs",
+        })
+    return output
+
+def _anthropic_catalog() -> list[dict[str, Any]]:
+    key = os.getenv("ANTHROPIC_API_KEY")
+    if not key:
+        raise RuntimeError("ANTHROPIC_API_KEY is not configured")
+    headers = {"x-api-key": key, "anthropic-version": os.getenv("ANTHROPIC_API_VERSION", "2026-10-21")}
+    url = "https://api.anthropic.com/v1/models?limit=1000&lifecycle=active%2Cdeprecated%2Cretired"
+    output: list[dict[str, Any]] = []
+    while url:
+        payload = _request_json(url, headers)
+        for item in _items(payload):
+            model_id = item.get("id")
+            if not isinstance(model_id, str):
+                continue
+            output.append({
+                "provider": "anthropic",
+                "id": model_id,
+                "display_name": item.get("display_name"),
+                "created_at": item.get("created_at"),
+                "lifecycle": item.get("lifecycle", "unknown"),
+                "deprecated_at": item.get("deprecated_at"),
+                "retirement_date": item.get("retires_at"),
+                "max_input_tokens": item.get("max_input_tokens"),
+                "max_output_tokens": item.get("max_tokens"),
+                "parameter_count": None,
+                "modalities": item.get("capabilities"),
+                "pricing": None,
+                "replacement_id": DOCUMENTED_REPLACEMENTS["anthropic"].get(model_id),
+                "documentation": DOCS["anthropic"],
+                "metadata_source": "Anthropic Models API",
+            })
+        if payload.get("has_more") and payload.get("last_id"):
+            url = "https://api.anthropic.com/v1/models?" + urllib.parse.urlencode({
+                "limit": 1000, "lifecycle": "active,deprecated,retired", "after_id": payload["last_id"]
+            })
+        else:
+            url = ""
+    return output
+
+def _xai_catalog() -> list[dict[str, Any]]:
+    key = os.getenv("XAI_API_KEY")
+    if not key:
+        raise RuntimeError("XAI_API_KEY is not configured")
+    headers = {"Authorization": f"Bearer {key}"}
+    # xAI documents /v1/models for IDs, creation dates and pricing, and
+    # /v1/language-models for richer language-model metadata.
+    basic = _request_json("https://api.x.ai/v1/models", headers)
+    detailed = _request_json("https://api.x.ai/v1/language-models", headers)
+    detail_by_id = {x.get("id") or x.get("name"): x for x in _items(detailed)}
+    output = []
+    for item in _items(basic):
+        model_id = item.get("id") or item.get("name")
+        if not isinstance(model_id, str):
+            continue
+        detail = detail_by_id.get(model_id, {})
+        output.append({
+            "provider": "xai",
+            "id": model_id,
+            "display_name": detail.get("name") or item.get("name") or model_id,
+            "created_at": item.get("created_at") or item.get("created"),
+            "lifecycle": item.get("lifecycle", "unknown"),
+            "shutdown_date": item.get("shutdown_date"),
+            "max_input_tokens": detail.get("max_input_tokens") or detail.get("context_length"),
+            "max_output_tokens": detail.get("max_output_tokens") or detail.get("max_completion_tokens"),
+            "parameter_count": None,
+            "modalities": detail.get("modalities"),
+            "pricing": item.get("pricing") or detail.get("pricing"),
+            "fingerprint": detail.get("fingerprint"),
+            "aliases": detail.get("aliases"),
+            "replacement_id": None,
+            "documentation": DOCS["xai"],
+            "metadata_source": "xAI Models and Language Models APIs",
+        })
+    return output
+
+PROVIDERS = {
+    "openai": _openai_catalog,
+    "anthropic": _anthropic_catalog,
+    "xai": _xai_catalog,
+}
+
+def discover() -> dict[str, Any]:
+    catalogs: dict[str, Any] = {}
+    all_models: list[dict[str, Any]] = []
+    for provider, fetcher in PROVIDERS.items():
+        started = time.monotonic()
+        try:
+            models = fetcher()
+            catalogs[provider] = {"status": "PASS", "count": len(models), "elapsed_ms": round((time.monotonic()-started)*1000)}
+            all_models.extend(models)
+        except Exception as exc:
+            catalogs[provider] = {"status": "BLOCKED", "count": 0, "error_type": type(exc).__name__, "detail": str(exc)}
+    return {"schema": "sovereignty.model-catalog.v1", "observed_at": utc_now(), "providers": catalogs, "models": all_models}
+
+def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2") -> dict[str, Any]:
+    by_provider_id = {(m.get("provider"), m.get("id")): m for m in catalog.get("models", [])}
+    roles: dict[str, Any] = {}
+    blockers: list[str] = []
+    for role, binding in ROLE_BINDINGS.items():
+        provider = binding["provider"]
+        selected = None
+        for model_id in binding["preferred_ids"]:
+            candidate = by_provider_id.get((provider, model_id))
+            if candidate and candidate.get("lifecycle") not in ("deprecated", "retired"):
+                selected = candidate
+                break
+        if selected:
+            roles[role] = {
+                "provider": provider,
+                "api_model_id": selected["id"],
+                "lifecycle": selected.get("lifecycle", "unknown"),
+                "max_input_tokens": selected.get("max_input_tokens"),
+                "max_output_tokens": selected.get("max_output_tokens"),
+                "parameter_count": selected.get("parameter_count"),
+                "metadata_source": selected.get("metadata_source"),
+                "documentation": selected.get("documentation"),
+            }
+        else:
+            blockers.append(f"{role}: preferred model not confirmed active in provider catalog")
+            roles[role] = {"provider": provider, "api_model_id": None, "status": "UNRESOLVED"}
+    body = {
+        "schema": "sovereignty.release-model-manifest.v1",
+        "release_version": release_version,
+        "generated_at": utc_now(),
+        "source_catalog_observed_at": catalog.get("observed_at"),
+        "roles": roles,
+        "provider_status": catalog.get("providers", {}),
+        "promotion": "BLOCKED" if blockers else "CANDIDATE_ONLY",
+        "blockers": blockers,
+        "invariants": {
+            "no_automatic_production_promotion": True,
+            "no_unverified_replacement": True,
+            "provider_model_ids_are_canonical": True,
+            "parameter_count_is_null_when_not_published": True,
+        },
+    }
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
+    body["manifest_sha256"] = hashlib.sha256(canonical).hexdigest()
+    return body
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release-version", default="6.2")
+    parser.add_argument("--output", default="release/model-catalog-v6.2.json")
+    parser.add_argument("--stdout", action="store_true")
+    args = parser.parse_args()
+    catalog = discover()
+    manifest = build_release_candidate(catalog, args.release_version)
+    rendered = json.dumps({"catalog": catalog, "release_candidate": manifest}, indent=2, sort_keys=True)
+    if args.stdout:
+        print(rendered)
+    else:
+        output = Path(args.output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(rendered + "\n", encoding="utf-8")
+        print(json.dumps({"output": str(output), "promotion": manifest["promotion"], "blockers": manifest["blockers"]}, indent=2))
+    return 0 if manifest["promotion"] != "BLOCKED" else 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())
