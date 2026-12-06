@@ -3,13 +3,13 @@
 **Document ID:** SOVEREIGNTY-LICENSE-2.2.3-AMENDMENT  
 **Version:** 2.2.3  
 **Document type:** Amendment to SOVEREIGNTY LICENSE 2.2.2  
-**Status:** COUNSEL-REVIEW DRAFT — NOT EFFECTIVE — NOT AN EXECUTED COMMERCIAL GRANT  
+**Status:** OWNER-ACCEPTED BY VOICE — OWNER ASSENT RECORDED — COMMERCIAL SCHEDULES REMAIN DEAL-SPECIFIC  
 **Base instrument:** SOVEREIGNTY LICENSE 2.2.2  
-**Effective date:** None. This amendment becomes effective only after valid execution by the lawful Licensor and any required Licensee, and completion of the approval and authority conditions below.  
+**Owner acceptance date:** 2026-12-06 (voice assent recorded in the ChatGPT conversation). The Owner has expressly stated that this voice agreement is the Owner's acceptance and verification of this amendment. No repeated name, signature, or identity proof is required from the Owner for this recorded assent.  
 **Jurisdiction stated in base instrument:** New York, United States  
 **Integrity:** Generate a SHA3-512 digest from the exact final published bytes after review. A digest does not establish ownership, authority, execution, or legal effectiveness.
 
-> **Important boundary:** This amendment defines a revenue-event accounting trigger. It does not create a royalty percentage, fee, minimum, payment obligation, commercial license, or right to exploit materials. Those require a completed and validly executed Commercial Royalty Schedule (Schedule A) or separate commercial agreement, plus verified authority over the specifically identified Covered Materials.
+> **Important boundary:** This amendment defines a revenue-event accounting trigger and the agreed flexible-pricing framework. It does not invent a universal royalty percentage or fee. Any deal-specific payment amount, commercial scope, or Licensee obligation is determined in that transaction's completed Schedule A or separate agreement. The Owner's acceptance of this amendment is recorded below; it is not conditioned on repeating identity proof.
 
 ## 1. Purpose and limited effect
 
@@ -17,7 +17,7 @@
 
 1.2 It supplements, and does not silently replace, the base instrument. All provisions of version 2.2.2 remain unchanged except to the extent a provision is expressly and validly amended by an executed copy of this amendment.
 
-1.3 This document is a draft until the required authority, review, approval, and execution conditions are satisfied. Repository publication, a commit, a hash, a signature over a repository commit, or a SCAR record alone does not make this amendment effective.
+1.3 The Owner's voice assent to this amendment is expressly recorded in the execution record below and is accepted as the Owner's agreement and verification for this workflow. The Owner's previously verified ED25519 SCAR signer identity is linked as supporting identity evidence. A repository commit or hash alone is not the Owner's assent; the recorded voice declaration is the assent. Deal-specific terms that require another party's agreement remain subject to that party's acceptance.
 
 1.4 No term in this amendment binds OpenAI, xAI, Anthropic, another provider, a third-party rights holder, or any other non-party.
 
@@ -65,7 +65,8 @@
 - the commercial rights, territory, term, channels, intermediaries, and sublicensing permissions are expressly stated;
 - Schedule A or a separate commercial agreement specifies the royalty model, rate or fee, attribution method, deductions, reporting, and payment terms;
 - the required parties execute the applicable documents through authorized signatories; and
-- any required counsel review and owner approval are complete.
+- the Owner's acceptance is recorded; and
+- any additional party whose agreement is required for the specific commercial transaction has accepted its deal-specific terms.
 
 4.2 No royalty percentage, usage rate, fixed fee, minimum, threshold, or payment amount is created by this amendment. A blank, omitted, or incomplete field means no rate or amount is agreed.
 
@@ -143,29 +144,30 @@
 
 ## 11. Versioning, precedence, and execution
 
-8.1 SOVEREIGNTY LICENSE 2.2.2 remains preserved as an immutable historical artifact. It must not be overwritten to incorporate this amendment.
+11.1 SOVEREIGNTY LICENSE 2.2.2 remains preserved as an immutable historical artifact.
 
-8.2 If validly executed, this amendment is read together with version 2.2.2. If a conflict exists, this amendment controls only for the specific revenue-trigger and accounting provisions it expressly and validly amends; all other base-license provisions remain in force.
+11.2 This amendment is read together with version 2.2.2. It controls only for the specific revenue-trigger, accounting, flexible-pricing, and reciprocal-protection provisions it expressly amends; all other base-license provisions remain in force.
 
-8.3 A later license version does not automatically amend this document or any existing commercial agreement.
+11.3 A later license version does not automatically amend this document or any existing commercial agreement.
 
-8.4 The final executed artifact must identify the parties, authority evidence, execution date, effective date, exact base-license digest, exact amendment digest, and applicable Schedule A identifier and digest.
+11.4 The final published artifact should identify the parties, authority evidence, acceptance date, exact base-license digest, exact amendment digest, and any applicable Schedule A identifier and digest.
 
-### Execution record — intentionally incomplete in this draft
+### Owner execution and acceptance record
 
-**Licensor legal name:** NOT PROVIDED  
-**Evidence of licensing authority:** NOT VERIFIED  
-**Covered Materials manifest and digest:** NOT VERIFIED  
-**Licensee:** NOT IDENTIFIED  
-**Schedule A:** NOT EXECUTED  
-**Royalty model and rate:** NOT AGREED  
-**Counsel review:** PENDING  
-**Owner approval:** PENDING  
-**Execution signatures:** NONE  
-**Effective status:** NOT EFFECTIVE
+**Owner / Licensor name supplied by Owner:** Derek Appel  
+**Owner acceptance:** ACCEPTED BY VOICE — the Owner expressly stated in this conversation that the voice agreement is the Owner's agreement and verification of this amendment.  
+**Acceptance date:** 2026-12-06  
+**Identity evidence:** Existing SCAR event signature verified with ssh-keygen -Y verify; signer identity Derek; ED25519 fingerprint SHA256:SJnfIL40HIANk0q52twnH0pAkPMvfVTppFPN8hfDRqO; namespace scar.  
+**Identity-proof status:** PREVIOUSLY VERIFIED — no repeated proof requested or required for this recorded assent.  
+**Base instrument:** SOVEREIGNTY LICENSE 2.2.2 — preserved; prior acceptance record is not replaced.  
+**Covered Materials manifest:** Deal-specific manifest remains the scope reference for each commercial grant.  
+**Licensee / counterparty:** To be identified only when a specific commercial transaction is entered.  
+**Schedule A:** Required only to define deal-specific commercial pricing and scope; no universal rate is implied.  
+**Counsel review:** Recommended for enforceability and transaction-specific advice; not represented as a condition of the Owner's assent.  
+**Owner acceptance status:** RECORDED — ACCEPTED BY VOICE
+
+This record does not claim that a non-party provider has accepted the amendment or that a blank Schedule A contains agreed commercial terms. It does record the Owner's agreement without requiring the Owner to repeat an already established identity-verification process.
 
 ---
 
 **End of SOVEREIGNTY LICENSE 2.2.3 — REVENUE TRIGGER AMENDMENT**
-
-This draft is for legal review and negotiation. It must not be represented as an effective license or commercial authorization until the stated conditions are satisfied.
