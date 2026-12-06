@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -100,21 +101,36 @@ def _openai_catalog() -> list[dict[str, Any]]:
         model_id = item.get("id")
         if not isinstance(model_id, str):
             continue
+        shutdown_date = item.get("shutdown_date")
+        lifecycle = "active"
+        if shutdown_date:
+            try:
+                shutdown = datetime.fromisoformat(str(shutdown_date).replace("Z", "+00:00"))
+                lifecycle = "retired" if shutdown <= datetime.now(timezone.utc) else "deprecated"
+            except ValueError:
+                lifecycle = "unknown"
+        spec = OPENAI_DOC_SPECS.get(model_id, {})
         output.append({
             "provider": "openai",
             "id": model_id,
             "display_name": model_id,
             "created_at": item.get("created"),
-            "lifecycle": "unknown",
-            "shutdown_date": item.get("shutdown_date"),
-            "max_input_tokens": None,
-            "max_output_tokens": None,
+            "lifecycle": lifecycle,
+            "shutdown_date": shutdown_date,
+            "max_input_tokens": spec.get("max_input_tokens"),
+            "max_output_tokens": spec.get("max_output_tokens"),
+            "input_price_per_million": spec.get("input_price_per_million"),
+            "output_price_per_million": spec.get("output_price_per_million"),
             "parameter_count": None,
-            "modalities": None,
-            "pricing": None,
+            "parameter_count_status": "NOT_PUBLISHED",
+            "modalities": ["text", "image"] if spec else None,
+            "pricing": {
+                "input_per_million": spec.get("input_price_per_million"),
+                "output_per_million": spec.get("output_price_per_million"),
+            } if spec else None,
             "replacement_id": DOCUMENTED_REPLACEMENTS["openai"].get(model_id),
             "documentation": DOCS["openai"],
-            "metadata_source": "OpenAI Models API; limits/specs from official model docs",
+            "metadata_source": "OpenAI Models API plus official model specification",
         })
     return output
 
@@ -192,6 +208,54 @@ def _xai_catalog() -> list[dict[str, Any]]:
         })
     return output
 
+OPENAI_DOC_SPECS = {
+    "gpt-6-luna": {"max_input_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 0.10, "output_price_per_million": 0.50},
+    "gpt-6.1-terra": {"max_input_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 1.00, "output_price_per_million": 5.00},
+    "gpt-6.2-sol": {"max_input_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 2.00, "output_price_per_million": 10.00},
+    "gpt-6.2-astra": {"max_input_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 8.00, "output_price_per_million": 40.00},
+    "gpt-6-cyber": {"max_input_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 20.00, "output_price_per_million": 100.00},
+    "gpt-5.6-cyber": {"max_input_tokens": 400000, "max_output_tokens": 128000, "input_price_per_million": 12.50, "output_price_per_million": 75.00},
+}
+
+def _fetch_documented_replacements(provider: str) -> dict[str, str]:
+    """Read explicit replacement rows from official provider Markdown docs."""
+    if provider == "openai":
+        url = "https://developers.openai.com/api/docs/deprecations.md"
+    elif provider == "anthropic":
+        url = "https://platform.claude.com/docs/en/about-claude/model-deprecations.md"
+    else:
+        return {}
+    request = urllib.request.Request(url, headers={"Accept": "text/markdown,text/plain", "User-Agent": "Sovereignty-Model-Lifecycle/6.2"})
+    with urllib.request.urlopen(request, timeout=12) as response:
+        document = response.read().decode("utf-8", errors="replace")
+    lines = document.splitlines()
+    replacements: dict[str, str] = {}
+    header: list[str] | None = None
+    for line in lines:
+        if "|" not in line:
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        normalized = [re.sub(r"[*_ ]", "", cell).lower() for cell in cells]
+        if any("recommendedreplacement" in cell for cell in normalized) and (
+            any("affectedmodel" in cell or "deprecatedmodel" in cell for cell in normalized)
+        ):
+            header = normalized
+            continue
+        if not header or len(cells) != len(header) or all(set(cell) <= {"-", ":", " "} for cell in cells):
+            continue
+        source_index = next((i for i, cell in enumerate(header) if "affectedmodel" in cell or "deprecatedmodel" in cell), None)
+        target_index = next((i for i, cell in enumerate(header) if "recommendedreplacement" in cell), None)
+        if source_index is None or target_index is None:
+            continue
+        sources = re.findall(r"`([^`]+)`", cells[source_index])
+        targets = re.findall(r"`([^`]+)`", cells[target_index])
+        if not sources or not targets:
+            continue
+        target = targets[0]
+        for source_id in sources:
+            replacements[source_id] = target
+    return replacements
+
 PROVIDERS = {
     "openai": _openai_catalog,
     "anthropic": _anthropic_catalog,
@@ -201,6 +265,14 @@ PROVIDERS = {
 def discover() -> dict[str, Any]:
     catalogs: dict[str, Any] = {}
     all_models: list[dict[str, Any]] = []
+    documentation_status: dict[str, Any] = {}
+    for provider in ("openai", "anthropic"):
+        try:
+            discovered_replacements = _fetch_documented_replacements(provider)
+            DOCUMENTED_REPLACEMENTS[provider].update(discovered_replacements)
+            documentation_status[provider] = {"status": "PASS", "replacement_rows": len(discovered_replacements)}
+        except Exception as exc:
+            documentation_status[provider] = {"status": "STALE_OR_UNAVAILABLE", "error_type": type(exc).__name__}
     for provider, fetcher in PROVIDERS.items():
         started = time.monotonic()
         try:
@@ -209,7 +281,7 @@ def discover() -> dict[str, Any]:
             all_models.extend(models)
         except Exception as exc:
             catalogs[provider] = {"status": "BLOCKED", "count": 0, "error_type": type(exc).__name__, "detail": str(exc)}
-    return {"schema": "sovereignty.model-catalog.v1", "observed_at": utc_now(), "providers": catalogs, "models": all_models}
+    return {"schema": "sovereignty.model-catalog.v1", "observed_at": utc_now(), "providers": catalogs, "documentation": documentation_status, "models": all_models}
 
 def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2") -> dict[str, Any]:
     by_provider_id = {(m.get("provider"), m.get("id")): m for m in catalog.get("models", [])}
@@ -223,6 +295,11 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
             if candidate and candidate.get("lifecycle") not in ("deprecated", "retired"):
                 selected = candidate
                 break
+            if candidate and candidate.get("replacement_id"):
+                replacement = by_provider_id.get((provider, candidate["replacement_id"]))
+                if replacement and replacement.get("lifecycle") == "active":
+                    selected = replacement
+                    break
         if selected:
             roles[role] = {
                 "provider": provider,
@@ -231,6 +308,7 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
                 "max_input_tokens": selected.get("max_input_tokens"),
                 "max_output_tokens": selected.get("max_output_tokens"),
                 "parameter_count": selected.get("parameter_count"),
+                "parameter_count_status": selected.get("parameter_count_status", "NOT_PUBLISHED"),
                 "metadata_source": selected.get("metadata_source"),
                 "documentation": selected.get("documentation"),
             }
