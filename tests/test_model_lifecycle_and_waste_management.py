@@ -99,6 +99,29 @@ class WasteManagementTests(unittest.TestCase):
         self.assertEqual(event["metadata"]["loss_prevention"], "REVIEW_REQUIRED")
         self.assertNotIn("prompt", event["metadata"])
 
+    def test_provider_usage_is_read_from_reported_counters_only(self):
+        events = []
+        manager = WasteManager(event_sink=events.append)
+        event = manager.record_provider_usage(
+            {
+                "usage": {
+                    "input_tokens": 120,
+                    "output_tokens": 40,
+                    "input_tokens_details": {"cached_tokens": 20},
+                    "output_tokens_details": {"reasoning_tokens": 10},
+                }
+            },
+            session_id="s-usage",
+            model_role="terra",
+            discarded_tokens=16,
+            retained_tokens=144,
+        )
+        self.assertEqual(event["metadata"]["input_tokens"], 120)
+        self.assertEqual(event["metadata"]["output_tokens"], 40)
+        self.assertEqual(event["metadata"]["cached_input_tokens"], 20)
+        self.assertEqual(event["metadata"]["reasoning_tokens"], 10)
+        self.assertAlmostEqual(event["metadata"]["shrink_density"], 0.10)
+
     def test_dehydrate_and_rehydrate_round_trip(self):
         events = []
         manager = WasteManager(event_sink=events.append)
