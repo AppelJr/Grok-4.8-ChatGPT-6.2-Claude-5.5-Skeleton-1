@@ -1058,10 +1058,6 @@ class ChainOfCommandRouter:
         if risk_score >= 0.90:
             return "GPT-6.2-Astra"
 
-        # High-risk escalation.
-        if risk_score >= 0.90:
-            return "GPT-6.2-Astra"
-
         # Medium-risk reasoning uses Terra.
         if risk_score >= 0.60:
             return "GPT-6.1-Terra"
