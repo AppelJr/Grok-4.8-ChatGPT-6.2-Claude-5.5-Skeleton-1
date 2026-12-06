@@ -254,8 +254,10 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "api_model_id": "claude-fable-5-2",
         "policy": "strict medical and long-horizon reasoning",
         "role": "medical",
-        "enabled": True,
-        "documentation": "https://platform.claude.com/docs/en/models/overview",
+        "enabled": False,
+        "data_retention_requirement": "30-day provider retention; Legacy ZDR unavailable unless expressly authorized",
+        "data_retention_accepted": False,
+        "documentation": "https://platform.claude.com/docs/en/models/fable-5-2/overview",
     },
 
     "Claude-Mythos-5.2": {
@@ -264,6 +266,8 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "policy": "strict defensive security and high-assurance review",
         "role": "security_review",
         "access_tier": "Anthropic Cyber Verification Program approval required",
+        "data_retention_requirement": "30-day provider retention; Legacy ZDR unavailable unless expressly authorized",
+        "data_retention_accepted": False,
         "enabled": False,
         "execution_status": "verification_required",
         "documentation": "https://platform.claude.com/docs/en/models/mythos-5-2/overview",
@@ -1069,9 +1073,11 @@ class ChainOfCommandRouter:
         ):
             return "GPT-6.2-Sol"
 
-        # Medical lane.
+        # Medical lane: Fable 5.2 requires explicit 30-day retention acceptance.
         if context == "medical":
-            return "Claude-Fable-5.2"
+            if self.registry.get("Claude-Fable-5.2", {}).get("enabled") and self.registry.get("Claude-Fable-5.2", {}).get("data_retention_accepted"):
+                return "Claude-Fable-5.2"
+            return "Claude-Opus-5.5"
 
         # Legal / financial high-sensitivity lane.
         if context in {
@@ -1133,13 +1139,14 @@ class ChainOfCommandRouter:
             if self.registry.get("GPT-5.6-Cyber", {}).get("catalog_verified"):
                 add("GPT-5.6-Cyber")
             add("GPT-6.2-Astra")
-            if self.registry.get("Claude-Mythos-5.2", {}).get("enabled"):
+            if self.registry.get("Claude-Mythos-5.2", {}).get("enabled") and self.registry.get("Claude-Mythos-5.2", {}).get("data_retention_accepted"):
                 add("Claude-Mythos-5.2")
 
         # Claude reasoning lane.
         if context == "medical":
-            add("Claude-Fable-5.2")
-            if self.registry.get("Claude-Mythos-5.2", {}).get("enabled"):
+            if self.registry.get("Claude-Fable-5.2", {}).get("enabled") and self.registry.get("Claude-Fable-5.2", {}).get("data_retention_accepted"):
+                add("Claude-Fable-5.2")
+            if self.registry.get("Claude-Mythos-5.2", {}).get("enabled") and self.registry.get("Claude-Mythos-5.2", {}).get("data_retention_accepted"):
                 add("Claude-Mythos-5.2")
             add("Claude-Opus-5.5")
         elif context != "security":
