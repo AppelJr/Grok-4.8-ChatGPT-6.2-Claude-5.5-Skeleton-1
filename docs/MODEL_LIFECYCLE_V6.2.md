@@ -4,7 +4,7 @@
 
 This release makes provider model identifiers dynamic while keeping Sovereignty role names stable. The registry is routing metadata; it does not prove that a provider account has access or that a model executed.
 
-Stable roles include Luna, Terra, Sol, Astra, cyber-primary, cyber-compatibility, Claude reasoning, and Claude review. Provider API identifiers are stored separately and are taken from provider documentation/catalog responses.
+Stable roles include Luna, Terra, Sol, Astra, cyber-primary, cyber-compatibility, Claude reasoning, Claude review, and the optional xAI daily-model role. Active models are selected by provider-listed role-family IDs and creation metadata; a new ID without documented context/output limits remains a release blocker. Provider API identifiers are stored separately and are taken from provider documentation/catalog responses.
 
 ## Provider source of truth
 
@@ -12,7 +12,7 @@ Stable roles include Luna, Terra, Sol, Astra, cyber-primary, cyber-compatibility
 |---|---|---|
 | OpenAI | GET https://api.openai.com/v1/models and official model/deprecation documentation | IDs, created time, optional shutdown date; documented context and output limits/pricing |
 | Anthropic | GET https://api.anthropic.com/v1/models | ID, created/deprecated/retirement dates, lifecycle, capabilities, max input and output tokens |
-| xAI | GET https://api.x.ai/v1/models and GET /v1/language-models | IDs, creation time, pricing, modalities, aliases/fingerprint and model-specific metadata |
+| xAI | GET https://api.x.ai/v1/models and GET /v1/language-models | IDs, creation time, pricing, modalities, aliases/fingerprint and model-specific metadata; disappearance from the authenticated catalog is an availability signal, not a published retirement date |
 | GitHub Copilot | Provider documentation and configured product capability | No generic Copilot model-catalog endpoint is assumed by this implementation |
 | DuckAI | DuckAI integration capability, not a model-weight catalog | Do not invent model IDs or token limits for a search integration |
 | Local Sovereignty runtime | Local capability/health contract | Device-local model IDs and capacities only when measured by the local runtime |
