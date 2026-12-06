@@ -51,7 +51,8 @@ class ModelLifecycleTests(unittest.TestCase):
                     "id": "gpt-6-luna",
                     "created_at": 1800000000,
                     "lifecycle": "active",
-                    "max_input_tokens": 1050000,
+                    "max_input_tokens": None,
+                    "context_window_tokens": 1050000,
                     "max_output_tokens": 128000,
                     "parameter_count": None,
                 },
@@ -60,7 +61,8 @@ class ModelLifecycleTests(unittest.TestCase):
                     "id": "gpt-6.3-luna",
                     "created_at": 1805000000,
                     "lifecycle": "active",
-                    "max_input_tokens": 1200000,
+                    "max_input_tokens": None,
+                    "context_window_tokens": 1200000,
                     "max_output_tokens": 160000,
                     "parameter_count": None,
                 },
@@ -68,7 +70,7 @@ class ModelLifecycleTests(unittest.TestCase):
         }
         manifest = build_release_candidate(catalog)
         self.assertEqual(manifest["roles"]["luna"]["api_model_id"], "gpt-6.3-luna")
-        self.assertEqual(manifest["roles"]["luna"]["max_input_tokens"], 1200000)
+        self.assertEqual(manifest["roles"]["luna"]["context_window_tokens"], 1200000)
 
     def test_deprecated_model_is_not_selected(self):
         catalog = {
