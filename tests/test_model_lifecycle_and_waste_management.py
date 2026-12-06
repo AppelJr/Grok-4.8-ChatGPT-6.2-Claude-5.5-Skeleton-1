@@ -41,6 +41,35 @@ class ModelLifecycleTests(unittest.TestCase):
         self.assertEqual(manifest["promotion"], "BLOCKED")
         self.assertIsNone(manifest["roles"]["luna"]["parameter_count"])
 
+    def test_new_active_role_family_model_is_resolved_dynamically(self):
+        catalog = {
+            "observed_at": "2026-12-05T00:00:00Z",
+            "providers": {"openai": {"status": "PASS"}},
+            "models": [
+                {
+                    "provider": "openai",
+                    "id": "gpt-6-luna",
+                    "created_at": 1800000000,
+                    "lifecycle": "active",
+                    "max_input_tokens": 1050000,
+                    "max_output_tokens": 128000,
+                    "parameter_count": None,
+                },
+                {
+                    "provider": "openai",
+                    "id": "gpt-6.3-luna",
+                    "created_at": 1805000000,
+                    "lifecycle": "active",
+                    "max_input_tokens": 1200000,
+                    "max_output_tokens": 160000,
+                    "parameter_count": None,
+                },
+            ],
+        }
+        manifest = build_release_candidate(catalog)
+        self.assertEqual(manifest["roles"]["luna"]["api_model_id"], "gpt-6.3-luna")
+        self.assertEqual(manifest["roles"]["luna"]["max_input_tokens"], 1200000)
+
     def test_deprecated_model_is_not_selected(self):
         catalog = {
             "observed_at": "2026-12-05T00:00:00Z",
