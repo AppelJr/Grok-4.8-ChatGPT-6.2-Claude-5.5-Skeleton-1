@@ -57,7 +57,7 @@ The command exits non-zero if any required role is unresolved. Missing credentia
 
 - GPT-6 Cyber: primary specialized defensive security lane; Daybreak Red access is required.
 - GPT-5.6 Cyber: compatibility/fallback defensive security lane; Daybreak Red access is required.
-- Claude Mythos 5.2: high-assurance security review lane; Anthropic's current model catalog must confirm availability.
+- Claude Mythos 5.2: high-assurance defensive security lane; requires Anthropic Cyber Verification Program approval. The catalog must confirm the account can access it before routing is enabled. Its documented context is 1M tokens, maximum output 128K tokens, input $8/MTok, output $40/MTok, and retirement no sooner than November 9, 2027.
 - GPT-6.2 Astra: high-reasoning escalation.
 - GPT-6.2 Sol: general coding and agent work.
 - Legacy GPT-5.7-Codex-Cyber remains a disabled internal compatibility alias only; it is not represented as a current provider API model ID.
