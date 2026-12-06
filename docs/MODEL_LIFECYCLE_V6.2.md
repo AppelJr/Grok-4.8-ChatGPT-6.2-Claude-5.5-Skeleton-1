@@ -38,6 +38,23 @@ The model parameter count / trained weight count is not published in the cited p
 
 Anthropic data-retention constraint: Claude Fable 5.2 and Claude Mythos 5.2 require 30-day data retention and are unavailable under legacy zero-data-retention terms unless Anthropic expressly authorizes the organization. The model registry records this requirement; GateOne policy must confirm the applicable data-handling approval before either model receives private session content.
 
+## Provider deprecation snapshot — December 5, 2026
+
+OpenAI's current deprecation documentation lists these upcoming events:
+
+| Affected model(s) | Shutdown date | Recommended replacement |
+|---|---|---|
+| GPT-5, GPT-5 mini, GPT-5 nano, GPT-5 Pro, o3 | Dec 11, 2026 | GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna as model-specific mappings |
+| GPT-5.5 Cyber Preview | Feb 1, 2027 | Most capable Cyber model available to the account |
+| GPT-5.3 Codex | Apr 1, 2027 | GPT-6.2 Sol |
+| GPT-5.4 Nano | Apr 1, 2027 | GPT-6 Luna |
+| GPT-5.1 | Apr 1, 2027 | GPT-6.2 Sol |
+| GPT-Live-1 | Jun 1, 2027 | GPT-Live-1.1 |
+
+Anthropic's deprecation page currently lists Opus 4.5 as deprecated with a Jan 22, 2027 retirement date and Sonnet 4.5 as retired on Anthropic-operated platforms. Its current active model table includes Fable 5.2, Mythos 5.2, Opus 5.5, Sonnet 5.5, and Haiku 5.5 with the tentative retirement dates listed above.
+
+The release script refreshes these provider sources each run. This table is a dated human-readable snapshot, not a substitute for the live catalog.
+
 ## Dynamic release process
 
 1. Query each configured provider catalog using its documented API.
