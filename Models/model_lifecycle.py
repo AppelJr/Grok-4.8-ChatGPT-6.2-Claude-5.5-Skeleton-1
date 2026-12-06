@@ -47,6 +47,7 @@ ROLE_BINDINGS = {
     "cyber_compat": {"provider": "openai", "preferred_ids": ["gpt-5.6-cyber"], "family_patterns": [], "purpose": "authorized_defensive_security_compatibility", "required": False},
     "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "family_patterns": [r"^claude-fable-[0-9.]+$", r"^claude-mythos-[0-9.]+$"], "purpose": "long_horizon_reasoning", "required": True},
     "claude_review": {"provider": "anthropic", "preferred_ids": ["claude-opus-5-5", "claude-sonnet-5-5"], "family_patterns": [r"^claude-opus-[0-9.]+$", r"^claude-sonnet-[0-9.]+$"], "purpose": "review_and_coding", "required": True},
+    "xai_primary": {"provider": "xai", "preferred_ids": ["grok-4.8"], "family_patterns": [r"^grok-[0-9]+(?:\.[0-9]+)?$"], "purpose": "xai_daily_reasoning", "required": False},
 }
 
 # Explicit provider-documented replacement relationships only.
@@ -197,7 +198,8 @@ def _xai_catalog() -> list[dict[str, Any]]:
             "id": model_id,
             "display_name": detail.get("name") or item.get("name") or model_id,
             "created_at": item.get("created_at") or item.get("created"),
-            "lifecycle": item.get("lifecycle", "unknown"),
+            "lifecycle": item.get("lifecycle", "active"),
+            "lifecycle_source": "listed as available to the authenticated API key; no shutdown signal documented in this catalog response",
             "shutdown_date": item.get("shutdown_date"),
             "max_input_tokens": detail.get("max_input_tokens"),
             "context_window_tokens": detail.get("max_input_tokens") or detail.get("context_length"),
@@ -293,6 +295,10 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
     by_provider_id = {(m.get("provider"), m.get("id")): m for m in catalog.get("models", [])}
     roles: dict[str, Any] = {}
     blockers: list[str] = []
+    for provider in ("openai", "anthropic"):
+        if documentation_status.get(provider, {}).get("status") != "PASS":
+            blockers.append(f"{provider}: official deprecation documentation was not refreshed")
+
     for role, binding in ROLE_BINDINGS.items():
         provider = binding["provider"]
         selected = None
@@ -336,6 +342,7 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
                 "parameter_count": selected.get("parameter_count"),
                 "parameter_count_status": selected.get("parameter_count_status", "NOT_PUBLISHED"),
                 "metadata_source": selected.get("metadata_source"),
+                "lifecycle_source": selected.get("lifecycle_source"),
                 "documentation": selected.get("documentation"),
             }
         else:
