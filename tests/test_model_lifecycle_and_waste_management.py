@@ -3,6 +3,7 @@ import unittest
 
 from Models.model_lifecycle import build_release_candidate
 from Models.waste_management import TokenUsage, WasteManager
+from Models.Chain_of_command import MODEL_REGISTRY, ChainOfCommandRouter
 
 
 class ModelLifecycleTests(unittest.TestCase):
@@ -53,6 +54,31 @@ class ModelLifecycleTests(unittest.TestCase):
         manifest = build_release_candidate(catalog)
         self.assertIsNone(manifest["roles"]["luna"]["api_model_id"])
         self.assertIn("luna:", " ".join(manifest["blockers"]))
+
+
+class ChainRegistryTests(unittest.TestCase):
+    def test_stable_roles_and_cyber_lanes_are_registered(self):
+        expected = {
+            "GPT-6-Luna", "GPT-6.1-Terra", "GPT-6.2-Sol", "GPT-6.2-Astra",
+            "GPT-6-Cyber", "GPT-5.6-Cyber", "Claude-Fable-5.2",
+            "Claude-Mythos-5.2", "local-heavy-judge",
+        }
+        self.assertTrue(expected.issubset(MODEL_REGISTRY))
+
+    def test_selector_returns_registered_provider_roles(self):
+        router = ChainOfCommandRouter()
+        self.assertEqual(router.select_model("security review", "security", 0.95), "GPT-6-Cyber")
+        self.assertEqual(router.select_model("write code", "general", 0.10), "GPT-6.2-Sol")
+        self.assertEqual(router.select_model("classify a high volume dataset", "general", 0.10), "GPT-6-Luna")
+        self.assertEqual(router.select_model("legal review", "legal", 0.90), "GPT-6.2-Astra")
+        self.assertEqual(router.select_model("medical review", "medical", 0.95), "Claude-Fable-5.2")
+
+    def test_security_council_contains_both_cyber_models(self):
+        council = ChainOfCommandRouter().build_council("GPT-6-Cyber", "security", 0.95)
+        self.assertIn("GPT-6-Cyber", council)
+        self.assertIn("GPT-5.6-Cyber", council)
+        self.assertIn("GPT-6.2-Astra", council)
+        self.assertTrue(all(name in MODEL_REGISTRY for name in council))
 
 
 class WasteManagementTests(unittest.TestCase):
