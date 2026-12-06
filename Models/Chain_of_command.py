@@ -188,6 +188,7 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "role": "cyber_primary",
         "model_role": "cyber_primary",
         "access_tier": "Daybreak Red approval required",
+        "zdr_requirement": "Privacy Standard Program approval required for Zero Data Retention",
         "enabled": True,
         "modalities": ["text", "image"],
         "execution_status": "adapter_unbound",
