@@ -65,6 +65,11 @@ import time
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+try:
+    from .waste_management import WasteManager
+except ImportError:
+    from waste_management import WasteManager
+
 
 # ============================================================================
 # MODEL REGISTRY
@@ -1304,7 +1309,7 @@ class ProviderAdapter:
         model_name: str,
         request: str,
         context: str,
-    ) -> str:
+    ) -> Any:
 
         raise RuntimeError(
             f"No execution adapter is bound for {model_name!r}. "
@@ -1421,6 +1426,11 @@ def main() -> int:
     evidence = LocalEvidenceLog(
         evidence_path or None
     )
+    waste_manager = WasteManager(event_sink=evidence.append)
+    waste_status: Dict[str, Any] = {
+        "status": "UNREPORTED",
+        "reason": "Provider adapter did not return verified usage counters.",
+    }
 
     judge = HeavyJudge(
         model_name="local-heavy-judge",
@@ -1454,11 +1464,33 @@ def main() -> int:
 
         try:
 
-            primary_output = provider_adapter.execute(
+            provider_result = provider_adapter.execute(
                 model_name=routing.primary_model,
                 request=request,
                 context=routing.context,
             )
+            if isinstance(provider_result, dict):
+                primary_output = provider_result.get("output")
+                if not isinstance(primary_output, str):
+                    raise TypeError("structured provider result must contain string output")
+                session_id = os.getenv("SOVEREIGN_SESSION_ID", "").strip()
+                if session_id:
+                    usage_event = waste_manager.record_provider_usage(
+                        provider_result,
+                        session_id=session_id,
+                        model_role=routing.primary_model,
+                    )
+                    waste_status = {
+                        "status": "RECORDED" if usage_event["event"] == "TOKEN_ACCOUNTING" else "UNREPORTED",
+                        "event": usage_event["event"],
+                    }
+                else:
+                    waste_status = {
+                        "status": "UNREPORTED",
+                        "reason": "SOVEREIGN_SESSION_ID is required to attribute usage safely.",
+                    }
+            else:
+                primary_output = provider_result
 
         except RuntimeError as execution_error:
 
@@ -1553,8 +1585,7 @@ def main() -> int:
             "model_manifest": router.model_manifest_status,
 
             "waste_management": {
-                "status": "UNREPORTED",
-                "reason": "No provider usage counters were returned by the current execution adapter.",
+                **waste_status,
                 "metrics": [
                     "input_tokens", "output_tokens", "cached_input_tokens",
                     "reasoning_tokens", "generated_tokens", "discarded_tokens",
