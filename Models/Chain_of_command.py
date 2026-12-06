@@ -1050,7 +1050,11 @@ class ChainOfCommandRouter:
                 )
             )
         ):
-            return "GPT-6-Cyber"
+            if self.registry.get("GPT-6-Cyber", {}).get("catalog_verified"):
+                return "GPT-6-Cyber"
+            if self.registry.get("GPT-5.6-Cyber", {}).get("catalog_verified"):
+                return "GPT-5.6-Cyber"
+            return "GPT-6.2-Astra"
 
         # Code / implementation lane.
         if (
@@ -1124,8 +1128,10 @@ class ChainOfCommandRouter:
         add("GPT-6-Luna")
         add("GPT-6.1-Terra")
         if context == "security":
-            add("GPT-6-Cyber")
-            add("GPT-5.6-Cyber")
+            if self.registry.get("GPT-6-Cyber", {}).get("catalog_verified"):
+                add("GPT-6-Cyber")
+            if self.registry.get("GPT-5.6-Cyber", {}).get("catalog_verified"):
+                add("GPT-5.6-Cyber")
             add("GPT-6.2-Astra")
             if self.registry.get("Claude-Mythos-5.2", {}).get("enabled"):
                 add("Claude-Mythos-5.2")
