@@ -128,6 +128,7 @@ def _openai_catalog() -> list[dict[str, Any]]:
             "max_output_tokens": spec.get("max_output_tokens"),
             "input_price_per_million": spec.get("input_price_per_million"),
             "output_price_per_million": spec.get("output_price_per_million"),
+            "zdr_requirement": spec.get("zdr_requirement"),
             "parameter_count": None,
             "parameter_count_status": "NOT_PUBLISHED",
             "modalities": ["text", "image"] if spec else None,
@@ -255,7 +256,7 @@ OPENAI_DOC_SPECS = {
     "gpt-6.1-terra": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 1.00, "cached_input_price_per_million": 0.05, "output_price_per_million": 5.00},
     "gpt-6.2-sol": {"context_window_tokens": 1050000, "max_input_tokens": 922000, "max_output_tokens": 128000, "input_price_per_million": 2.00, "cached_input_price_per_million": 0.10, "output_price_per_million": 10.00},
     "gpt-6.2-astra": {"context_window_tokens": 1050000, "max_input_tokens": 922000, "max_output_tokens": 128000, "input_price_per_million": 8.00, "cached_input_price_per_million": 0.40, "output_price_per_million": 40.00},
-    "gpt-6-cyber": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 20.00, "output_price_per_million": 100.00},
+    "gpt-6-cyber": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 20.00, "cached_input_price_per_million": 2.00, "output_price_per_million": 100.00, "zdr_requirement": "Privacy Standard Program approval required for Zero Data Retention"},
     "gpt-5.6-cyber": {"context_window_tokens": 400000, "max_output_tokens": 128000, "input_price_per_million": 12.50, "cached_input_price_per_million": 1.25, "output_price_per_million": 75.00},
 }
 
@@ -382,6 +383,7 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
                 "input_price_per_million": selected.get("input_price_per_million"),
                 "cached_input_price_per_million": selected.get("cached_input_price_per_million"),
                 "output_price_per_million": selected.get("output_price_per_million"),
+                "zdr_requirement": selected.get("zdr_requirement"),
                 "documentation": selected.get("documentation"),
             }
         else:
@@ -502,6 +504,7 @@ def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: s
         entry["context_window_tokens"] = value.get("context_window_tokens")
         entry["max_input_tokens"] = value.get("max_input_tokens")
         entry["max_output_tokens"] = value.get("max_output_tokens")
+        entry["zdr_requirement"] = value.get("zdr_requirement")
         entry["enabled"] = True
         entry["catalog_verified"] = True
         if target in {"Claude-Fable-5.2", "Claude-Mythos-5.2"}:
