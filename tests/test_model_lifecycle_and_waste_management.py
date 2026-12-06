@@ -109,7 +109,7 @@ class ModelLifecycleTests(unittest.TestCase):
             path = directory + "/manifest.json"
             with open(path, "w", encoding="utf-8") as handle:
                 json.dump({"release_candidate": manifest}, handle)
-            result = apply_release_manifest(registry, path, accepted=True)
+            result = apply_release_manifest(registry, path, accepted=True, retention_accepted=True)
         self.assertEqual(result["status"], "APPLIED_IN_MEMORY")
         self.assertEqual(registry["GPT-6-Luna"]["api_model_id"], "gpt-6-luna")
         self.assertTrue(registry["Claude-Mythos-5.2"]["enabled"])
@@ -146,6 +146,9 @@ class ChainRegistryTests(unittest.TestCase):
         self.assertEqual(router.select_model("write code", "general", 0.10), "GPT-6.2-Sol")
         self.assertEqual(router.select_model("classify a high volume dataset", "general", 0.10), "GPT-6-Luna")
         self.assertEqual(router.select_model("legal review", "legal", 0.90), "GPT-6.2-Astra")
+        self.assertEqual(router.select_model("medical review", "medical", 0.95), "Claude-Opus-5.5")
+        registry["Claude-Fable-5.2"]["enabled"] = True
+        registry["Claude-Fable-5.2"]["data_retention_accepted"] = True
         self.assertEqual(router.select_model("medical review", "medical", 0.95), "Claude-Fable-5.2")
 
     def test_security_council_contains_both_cyber_models(self):
