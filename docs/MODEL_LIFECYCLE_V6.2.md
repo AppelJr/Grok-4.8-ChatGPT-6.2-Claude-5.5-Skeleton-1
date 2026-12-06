@@ -1,0 +1,107 @@
+# Sovereignty AI — Dynamic Model Lifecycle and State Efficiency (Release 6.2)
+
+## Purpose
+
+This release makes provider model identifiers dynamic while keeping Sovereignty role names stable. The registry is routing metadata; it does not prove that a provider account has access or that a model executed.
+
+Stable roles include Luna, Terra, Sol, Astra, cyber-primary, cyber-compatibility, Claude reasoning, and Claude review. Provider API identifiers are stored separately and are taken from provider documentation/catalog responses.
+
+## Provider source of truth
+
+| Provider | Discovery source | Lifecycle and metadata |
+|---|---|---|
+| OpenAI | GET https://api.openai.com/v1/models and official model/deprecation documentation | IDs, created time, optional shutdown date; documented context and output limits/pricing |
+| Anthropic | GET https://api.anthropic.com/v1/models | ID, created/deprecated/retirement dates, lifecycle, capabilities, max input and output tokens |
+| xAI | GET https://api.x.ai/v1/models and GET /v1/language-models | IDs, creation time, pricing, modalities, aliases/fingerprint and model-specific metadata |
+| GitHub Copilot | Provider documentation and configured product capability | No generic Copilot model-catalog endpoint is assumed by this implementation |
+| DuckAI | DuckAI integration capability, not a model-weight catalog | Do not invent model IDs or token limits for a search integration |
+| Local Sovereignty runtime | Local capability/health contract | Device-local model IDs and capacities only when measured by the local runtime |
+
+API keys are read from OPENAI_API_KEY, ANTHROPIC_API_KEY, and XAI_API_KEY. They are never included in catalog output or SCAR records.
+
+## Release 6.2 canonical OpenAI roles
+
+The documented API IDs are not all numbered 6.2. Release version 6.2 is the Sovereignty package version; it must not rewrite provider model IDs.
+
+| Sovereignty role | Provider API ID | Documented context | Maximum output |
+|---|---|---:|---:|
+| Luna | gpt-6-luna | 1.05M tokens | 128K tokens |
+| Terra | gpt-6.1-terra | 1.05M tokens | 128K tokens |
+| Sol | gpt-6.2-sol | 1.05M tokens | 128K tokens |
+| Astra | gpt-6.2-astra | 1.05M tokens | 128K tokens |
+| Cyber primary | gpt-6-cyber | 1.05M tokens | 128K tokens |
+| Cyber compatibility | gpt-5.6-cyber | 400K tokens | 128K tokens |
+
+GPT-6 Cyber requires Daybreak Red access and approval. GPT-5.6 Cyber is also a Daybreak Red restricted cybersecurity model. The Daybreak Red program is an access boundary, not itself a model ID.
+
+The model parameter count / trained weight count is not published in the cited provider model specifications. It must remain null / NOT_PUBLISHED. Never infer parameter counts from model names, token limits, pricing, or benchmark scores.
+
+## Dynamic release process
+
+1. Query each configured provider catalog using its documented API.
+2. Read provider model/deprecation documentation and parse explicit replacement relationships.
+3. Normalize metadata into a common schema: provider, API model ID, lifecycle, created/deprecated/retirement dates, context limit, max output, modalities, pricing, docs URL, and parameter-count publication status.
+4. Match discovered models to stable Sovereignty roles. Use only explicit provider replacement data or a role-family match approved in the registry.
+5. Generate release/model-catalog-v6.2.json with source timestamps, provider status, exact IDs, unresolved roles, and a manifest hash.
+6. Run role-coverage, compatibility, token-limit, security-access, adapter, and regression gates.
+7. A new model may be discovered automatically; production promotion remains a GateOne-authorized release transition. A newer model is not automatically a compatible replacement.
+8. Retire an old ID only after replacement validation, cutover evidence, and rollback-window completion.
+
+Run from repository root:
+
+    python3 Models/model_lifecycle.py --release-version 6.2 --output release/model-catalog-v6.2.json
+
+The command exits non-zero if any required role is unresolved. Missing credentials, unavailable APIs, stale catalogs, and unknown lifecycle states are explicit blockers, not passes.
+
+## Cyber and security model lanes
+
+- GPT-6 Cyber: primary specialized defensive security lane; Daybreak Red access is required.
+- GPT-5.6 Cyber: compatibility/fallback defensive security lane; Daybreak Red access is required.
+- Claude Mythos 5.2: high-assurance security review lane; Anthropic's current model catalog must confirm availability.
+- GPT-6.2 Astra: high-reasoning escalation.
+- GPT-6.2 Sol: general coding and agent work.
+- Legacy GPT-5.7-Codex-Cyber remains a disabled internal compatibility alias only; it is not represented as a current provider API model ID.
+
+Cyber model selection does not grant permission to conduct an operation. Authorization, scope, and execution policy remain independent GateOne checks.
+
+## Waste Management, loss prevention, and shrink
+
+The WasteManager records numeric accounting only. It must not receive prompts, completions, private memory, provider keys, or raw user content as SCAR metadata.
+
+Metrics include input/output tokens, cached input, reasoning tokens, generated tokens, retained tokens, discarded tokens, hydrated tokens, and rehydrated tokens.
+
+Shrink density:
+
+    D = discarded_tokens / generated_tokens
+
+If generated_tokens is zero, D is UNREPORTED. It is never coerced to zero. A configurable threshold can flag REVIEW_REQUIRED; it does not silently delete state.
+
+## Dehydration, rehydration, and mid-session hydration
+
+- Dehydration: create a deterministic, compressed, hash-bound checkpoint in DEVICE_LOCAL state.
+- Rehydration: verify session identity, checkpoint hash, state hash, epoch, and sequence before restoring.
+- Mid-session hydration: accept only a complete checkpoint from the same session whose epoch/sequence advances the current state.
+- Stale, cross-session, malformed, or tampered checkpoints are quarantined; current state remains unchanged.
+- Checkpoint contents remain local. SCAR receives only event names, counters, identifiers, sequence/epoch, and cryptographic hashes.
+- External providers receive only the transient context authorized for the current execution. Execution permission does not imply state persistence or retention permission.
+
+## Dots / agent-runtime integration
+
+Each dot/agent session uses a scoped session ID and lease. It may:
+- emit numeric-only usage counters;
+- create a device-local checkpoint;
+- rehydrate a verified checkpoint;
+- request mid-session hydration;
+- release its lease and transient execution state on completion.
+
+A dot does not own canonical state, grant itself authority, or retain another agent's private state after its lease ends.
+
+## Evidence and status semantics
+
+- PASS: the operation was actually run and verified.
+- BLOCKED: a required provider/API/credential/access boundary prevented verification.
+- UNPROVEN: documentation or registry metadata exists, but runtime behavior was not tested.
+- STALE: catalog or evidence exceeded the configured freshness window.
+- NOT_PUBLISHED: provider does not publish the requested field, such as model parameter count.
+
+Every release observation should record actor, operation, UTC time, repository/revision, source docs, authorization, network access, files changed, result, and manifest hash. Provider content and credentials are excluded.
