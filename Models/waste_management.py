@@ -255,7 +255,11 @@ class WasteManager:
         """Load a persisted checkpoint; cryptographic validation occurs in rehydrate."""
         if not path or str(path).strip() in {"/", "."}:
             raise ValueError("unsafe checkpoint path")
-        checkpoint = json.loads(Path(path).expanduser().read_text(encoding="utf-8"))
+        source = Path(path).expanduser()
+        mode = source.stat().st_mode & 0o777
+        if mode & 0o077:
+            raise PermissionError("checkpoint file permissions must be owner-only (0600)")
+        checkpoint = json.loads(source.read_text(encoding="utf-8"))
         if not isinstance(checkpoint, dict) or checkpoint.get("schema") != "sovereignty.local-checkpoint.v1":
             raise ValueError("unsupported checkpoint file")
         return checkpoint
