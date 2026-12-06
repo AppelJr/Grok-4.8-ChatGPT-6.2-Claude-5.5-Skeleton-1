@@ -88,12 +88,21 @@ class ModelLifecycleTests(unittest.TestCase):
             "astra": {"api_model_id": "gpt-6.2-astra", "lifecycle": "active", "context_window_tokens": 1050000, "max_output_tokens": 128000},
             "cyber_primary": {"api_model_id": "gpt-6-cyber", "lifecycle": "active", "context_window_tokens": 1050000, "max_output_tokens": 128000},
             "cyber_compat": {"api_model_id": "gpt-5.6-cyber", "lifecycle": "active"},
-            "claude_reasoning": {"api_model_id": "claude-fable-5-2", "lifecycle": "active"},
-            "claude_review": {"api_model_id": "claude-opus-5-5", "lifecycle": "active"},
+            "claude_reasoning": {"api_model_id": "claude-fable-5-2", "lifecycle": "active", "context_window_tokens": 1000000, "max_output_tokens": 128000},
+            "claude_review": {"api_model_id": "claude-opus-5-5", "lifecycle": "active", "context_window_tokens": 1000000, "max_output_tokens": 128000},
             "claude_cyber": {"api_model_id": "claude-mythos-5-2", "lifecycle": "active"},
             "xai_primary": {"api_model_id": "grok-4.7", "lifecycle": "active"},
         }
-        body = {"release_version": "6.2", "promotion": "CANDIDATE_ONLY", "blockers": [], "roles": roles}
+        body = {
+            "release_version": "6.2",
+            "promotion": "CANDIDATE_ONLY",
+            "blockers": [],
+            "documentation_status": {
+                "openai": {"status": "PASS"},
+                "anthropic": {"status": "PASS"},
+            },
+            "roles": roles,
+        }
         digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
         manifest = {**body, "manifest_sha256": digest}
         with TemporaryDirectory() as directory:
