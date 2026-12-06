@@ -32,7 +32,8 @@ DOCS = {
         "api": "https://platform.claude.com/docs/en/api/models/list",
     },
     "xai": {
-        "models": "https://docs.x.ai/docs/models",
+        "models": "https://docs.x.ai/developers/models",
+        "pricing": "https://docs.x.ai/developers/pricing",
         "api": "https://api.x.ai/docs/",
     },
 }
@@ -177,42 +178,76 @@ def _anthropic_catalog() -> list[dict[str, Any]]:
             url = ""
     return output
 
+XAI_DOC_SPECS = {
+    "grok-4.7": {
+        "context_window_tokens": 500000,
+        "input_price_per_million": 2.00,
+        "cached_input_price_per_million": 0.50,
+        "output_price_per_million": 6.00,
+    },
+    "grok-4.6": {
+        "context_window_tokens": 500000,
+        "input_price_per_million": 2.00,
+        "cached_input_price_per_million": 0.50,
+        "output_price_per_million": 6.00,
+    },
+    "grok-4.5": {
+        "context_window_tokens": 500000,
+        "input_price_per_million": 2.00,
+        "cached_input_price_per_million": 0.30,
+        "output_price_per_million": 6.00,
+    },
+    "grok-4.3": {
+        "context_window_tokens": 1000000,
+        "input_price_per_million": 1.25,
+        "cached_input_price_per_million": 0.20,
+        "output_price_per_million": 2.50,
+    },
+    "grok-4.20-multi-agent-0309": {
+        "context_window_tokens": 1000000,
+        "input_price_per_million": 1.25,
+        "cached_input_price_per_million": 0.20,
+        "output_price_per_million": 2.50,
+    },
+}
+
 def _xai_catalog() -> list[dict[str, Any]]:
     key = os.getenv("XAI_API_KEY")
     if not key:
         raise RuntimeError("XAI_API_KEY is not configured")
     headers = {"Authorization": f"Bearer {key}"}
-    # xAI documents /v1/models for IDs, creation dates and pricing, and
-    # /v1/language-models for richer language-model metadata.
-    basic = _request_json("https://api.x.ai/v1/models", headers)
-    detailed = _request_json("https://api.x.ai/v1/language-models", headers)
-    detail_by_id = {x.get("id") or x.get("name"): x for x in _items(detailed)}
+    # The authenticated model catalog is used for account availability.
+    # Public model documentation supplies published context and pricing data.
+    payload = _request_json("https://api.x.ai/v1/models", headers)
     output = []
-    for item in _items(basic):
+    for item in _items(payload):
         model_id = item.get("id") or item.get("name")
         if not isinstance(model_id, str):
             continue
-        detail = detail_by_id.get(model_id, {})
+        spec = XAI_DOC_SPECS.get(model_id, {})
         output.append({
             "provider": "xai",
             "id": model_id,
-            "display_name": detail.get("name") or item.get("name") or model_id,
+            "display_name": item.get("name") or model_id,
             "created_at": item.get("created_at") or item.get("created"),
             "lifecycle": item.get("lifecycle", "active"),
-            "lifecycle_source": "listed as available to the authenticated API key; no shutdown signal documented in this catalog response",
+            "lifecycle_source": "listed as available to the authenticated API key; retirement dates are not exposed by this catalog",
             "shutdown_date": item.get("shutdown_date"),
-            "max_input_tokens": detail.get("max_input_tokens"),
-            "context_window_tokens": detail.get("max_input_tokens") or detail.get("context_length"),
-            "max_output_tokens": detail.get("max_output_tokens") or detail.get("max_completion_tokens"),
+            "max_input_tokens": None,
+            "context_window_tokens": spec.get("context_window_tokens"),
+            "max_output_tokens": item.get("max_output_tokens"),
             "parameter_count": None,
             "parameter_count_status": "NOT_PUBLISHED",
-            "modalities": detail.get("modalities"),
-            "pricing": item.get("pricing") or detail.get("pricing"),
-            "fingerprint": detail.get("fingerprint"),
-            "aliases": detail.get("aliases"),
+            "modalities": item.get("modalities"),
+            "pricing": {
+                "input_per_million": spec.get("input_price_per_million"),
+                "cached_input_per_million": spec.get("cached_input_price_per_million"),
+                "output_per_million": spec.get("output_price_per_million"),
+            } if spec else None,
+            "aliases": item.get("aliases"),
             "replacement_id": None,
             "documentation": DOCS["xai"],
-            "metadata_source": "xAI Models and Language Models APIs",
+            "metadata_source": "xAI authenticated model catalog plus official model/pricing documentation",
         })
     return output
 
