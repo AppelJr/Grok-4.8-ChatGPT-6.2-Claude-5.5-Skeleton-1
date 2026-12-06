@@ -58,17 +58,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
 import sys
 import time
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
-
-try:
-    from .waste_management import WasteManager
-except ImportError:
-    from waste_management import WasteManager
 
 
 # ============================================================================
@@ -85,149 +79,75 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "provider": "xai",
         "policy": "strict daily use",
         "role": "main_daily",
-        "model_kind": "existing_shortcut_subscription_alias",
-        "api_model_id": None,
         "enabled": True,
         "modalities": ["text"],
-        "execution_status": "shortcut_handoff_required",
+        "execution_status": "adapter_unbound",
     },
 
     "Grok-4.8": {
         "provider": "xai",
         "policy": "strict fallback",
         "role": "fallback_candidate",
-        "model_kind": "legacy_shortcut_alias",
-        "api_model_id": None,
-        "enabled": False,
+        "enabled": True,
         "modalities": ["text"],
-        "execution_status": "provider_api_id_unverified",
+        "execution_status": "adapter_unbound",
     },
 
     "Grok-4.7": {
         "provider": "xai",
-        "api_model_id": "grok-4.7",
-        "policy": "strict fallback; provider-documented current model",
+        "policy": "strict fallback",
         "role": "fallback",
         "enabled": True,
-        "context_window_tokens": 500000,
-        "input_price_per_million": 2.00,
-        "cached_input_price_per_million": 0.50,
-        "output_price_per_million": 6.00,
-        "documentation": "https://docs.x.ai/developers/models/grok-4.7",
-    },
-
-    "Grok-4.20-Multi-Agent": {
-        "provider": "xai",
-        "api_model_id": "grok-4.20-multi-agent-0309",
-        "policy": "multi-agent research and reasoning",
-        "role": "xai_multi_agent",
-        "enabled": True,
-        "context_window_tokens": 1000000,
-        "input_price_per_million": 1.25,
-        "cached_input_price_per_million": 0.20,
-        "output_price_per_million": 2.50,
-        "documentation": "https://docs.x.ai/developers/models/grok-4.20-multi-agent-0309",
     },
 
     # ------------------------------------------------------------------------
     # OpenAI
     # ------------------------------------------------------------------------
 
-    "GPT-6-Luna": {
-        "provider": "openai",
-        "api_model_id": "gpt-6-luna",
-        "policy": "strict daily use; efficient high-volume workloads",
-        "role": "luna_cost_sensitive_high_volume",
-        "model_role": "luna",
-        "enabled": True,
-        "modalities": ["text", "image"],
-        "execution_status": "adapter_unbound",
-        "documentation": "https://developers.openai.com/api/docs/models",
-    },
-
     "GPT-6.1-Terra": {
         "provider": "openai",
-        "api_model_id": "gpt-6.1-terra",
-        "policy": "strict daily use; visual reasoning and computer use",
-        "role": "terra_visual_reasoning_and_computer_use",
-        "model_role": "terra",
+        "policy": "strict daily use",
+        "role": "preferred_openai_text_and_voice",
         "enabled": True,
-        "modalities": ["text", "image"],
+        "modalities": ["text", "voice"],
         "execution_status": "adapter_unbound",
-        "documentation": "https://developers.openai.com/api/docs/models",
     },
 
-    "GPT-6.2-Sol": {
+    # Compatibility alias only; new routing selects GPT-6.1-Terra.
+    "GPT-6-Terra": {
         "provider": "openai",
-        "api_model_id": "gpt-6.2-sol",
-        "policy": "strict daily use; general reasoning and agent workloads",
-        "role": "sol_general_reasoning",
-        "model_role": "sol",
-        "enabled": True,
-        "modalities": ["text", "image"],
-        "execution_status": "adapter_unbound",
-        "documentation": "https://developers.openai.com/api/docs/models",
+        "policy": "compatibility alias",
+        "role": "deprecated_alias",
+        "enabled": False,
+        "alias_for": "GPT-6.1-Terra",
     },
 
-    "GPT-6.2-Astra": {
+    "GPT-6.1-Sol": {
         "provider": "openai",
-        "api_model_id": "gpt-6.2-astra",
-        "policy": "strict highest-reasoning escalation",
-        "role": "astra_highest_reasoning",
-        "model_role": "astra",
+        "policy": "strict daily use",
+        "role": "difficult_tasks",
         "enabled": True,
-        "modalities": ["text", "image"],
-        "execution_status": "adapter_unbound",
-        "documentation": "https://developers.openai.com/api/docs/models",
     },
 
-    "GPT-6-Cyber": {
+    "gpt-6.1-Astra": {
         "provider": "openai",
-        "api_model_id": "gpt-6-cyber",
-        "policy": "authorized defensive cybersecurity only",
-        "role": "cyber_primary",
-        "model_role": "cyber_primary",
-        "access_tier": "Daybreak Red approval required",
-        "zdr_requirement": "Privacy Standard Program approval required for Zero Data Retention",
+        "policy": "strict daily use",
+        "role": "highest_reasoning_escalation",
         "enabled": True,
-        "modalities": ["text", "image"],
-        "execution_status": "adapter_unbound",
-        "documentation": "https://developers.openai.com/api/docs/models/gpt-6-cyber",
     },
 
-    "GPT-5.6-Cyber": {
-        "provider": "openai",
-        "api_model_id": "gpt-5.6-cyber",
-        "policy": "authorized defensive cybersecurity only",
-        "role": "cyber_compatibility",
-        "model_role": "cyber_compat",
-        "access_tier": "Daybreak Red approval required",
-        "enabled": True,
-        "modalities": ["text", "image"],
-        "execution_status": "adapter_unbound",
-        "documentation": "https://developers.openai.com/api/docs/models/gpt-5.6-cyber",
-    },
-
-    # Legacy Daybreak Red API alias; provider documentation marks it deprecated.
     "GPT-DayBreak-Red-latest": {
         "provider": "openai",
-        "api_model_id": "gpt-daybreak-red-latest",
-        "policy": "deprecated security-model alias; do not route new requests here",
-        "role": "deprecated_security_alias",
-        "access_tier": "Daybreak Red program",
-        "enabled": False,
-        "execution_status": "provider_deprecated",
-        "documentation": "https://developers.openai.com/api/docs/models/gpt-daybreak-red-latest",
+        "policy": "strict security",
+        "role": "continuous_security",
+        "enabled": True,
     },
 
-    # Retained for old Shortcut payloads; not a provider API identifier.
     "GPT-5.7-Codex-Cyber": {
         "provider": "openai",
-        "api_model_id": None,
-        "policy": "legacy internal route alias",
-        "role": "deprecated_compatibility_alias",
-        "alias_for": "GPT-6-Cyber",
-        "enabled": False,
+        "policy": "strict code syntax diff linting",
+        "role": "security_code_backup",
+        "enabled": True,
     },
 
     # ------------------------------------------------------------------------
@@ -258,53 +178,30 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
 
     "Claude-Sonnet-5.5": {
         "provider": "anthropic",
-        "api_model_id": "claude-sonnet-5-5",
         "policy": "review and building dashboards",
         "role": "main_review",
         "enabled": True,
-        "documentation": "https://platform.claude.com/docs/en/models/overview",
-    },
-
-    "Claude-Haiku-5.5": {
-        "provider": "anthropic",
-        "api_model_id": "claude-haiku-5-5",
-        "policy": "high-volume classification, extraction, and routing",
-        "role": "high_volume",
-        "enabled": True,
-        "documentation": "https://platform.claude.com/docs/en/models/overview",
     },
 
     "Claude-Opus-5.5": {
         "provider": "anthropic",
-        "api_model_id": "claude-opus-5-5",
-        "policy": "strict review and coding escalation",
+        "policy": "strict review medical escalation",
         "role": "review_medical_escalation",
         "enabled": True,
-        "documentation": "https://platform.claude.com/docs/en/models/overview",
     },
 
-    "Claude-Fable-5.2": {
+    "Claude-Fable-5.1": {
         "provider": "anthropic",
-        "api_model_id": "claude-fable-5-2",
-        "policy": "strict medical and long-horizon reasoning",
+        "policy": "strict medical",
         "role": "medical",
-        "enabled": False,
-        "data_retention_requirement": "30-day provider retention; Legacy ZDR unavailable unless expressly authorized",
-        "data_retention_accepted": False,
-        "documentation": "https://platform.claude.com/docs/en/models/fable-5-2/overview",
+        "enabled": True,
     },
 
-    "Claude-Mythos-5.2": {
+    "Claude-Mythos-5.1": {
         "provider": "anthropic",
-        "api_model_id": "claude-mythos-5-2",
-        "policy": "strict defensive security and high-assurance review",
-        "role": "security_review",
-        "access_tier": "Anthropic Cyber Verification Program approval required",
-        "data_retention_requirement": "30-day provider retention; Legacy ZDR unavailable unless expressly authorized",
-        "data_retention_accepted": False,
-        "enabled": False,
-        "execution_status": "verification_required",
-        "documentation": "https://platform.claude.com/docs/en/models/mythos-5-2/overview",
+        "policy": "strict production live tasks",
+        "role": "medical_production",
+        "enabled": True,
     },
 
     # ------------------------------------------------------------------------
@@ -316,15 +213,6 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "policy": "daily council router",
         "role": "daily_council_router",
         "enabled": True,
-    },
-
-    "local-heavy-judge": {
-        "provider": "local_policy",
-        "api_model_id": None,
-        "policy": "deterministic local final quality gate; not a hosted model",
-        "role": "local_deterministic_judge",
-        "enabled": True,
-        "execution_status": "local_policy_logic",
     },
 }
 
@@ -346,7 +234,7 @@ ROUTING_POLICY: Dict[str, Any] = {
         "primary_model": "SuperGrok-4.8",
         "fallback_model": "Grok-4.7",
         "openai_model": "GPT-6.1-Terra",
-        "heavy_judge": "local-heavy-judge",
+        "heavy_judge": "SuperGrok-5.7-hybrid",
         "use_judge": True,
     },
 
@@ -445,10 +333,9 @@ ROUTING_POLICY: Dict[str, Any] = {
         "medium_risk": {
             "prefer": "balanced",
             "models": [
-                "Grok-4.7",
-                "GPT-6-Luna",
+                "SuperGrok-4.7",
                 "GPT-6.1-Terra",
-                "GPT-6.2-Sol",
+                "GPT-5.7-Codex-Cyber",
                 "Claude-Sonnet-5.5",
                 "Claude-Opus-5.5",
             ],
@@ -457,13 +344,12 @@ ROUTING_POLICY: Dict[str, Any] = {
         "high_risk": {
             "prefer": "highest_quality",
             "models": [
-                "Claude-Fable-5.2",
-                "Claude-Mythos-5.2",
+                "Claude-Fable-5.1",
+                "Claude-Mythos-5.1",
                 "Claude-Opus-5.5",
-                "GPT-6.2-Astra",
-                "GPT-6-Cyber",
-                "GPT-5.6-Cyber",
-                "Claude-Mythos-5.2",
+                "gpt-6.1-Astra",
+                "GPT-DayBreak-Red-latest",
+                "GPT-5.7-Codex-Cyber",
             ],
             "force_heavy_judge": True,
         },
@@ -620,7 +506,7 @@ class HeavyJudge:
 
     def __init__(
         self,
-        model_name: str = "local-heavy-judge",
+        model_name: str = "SuperGrok-5.7-hybrid",
         repmhl: Optional[Any] = None,
     ):
         self.model = model_name
@@ -931,21 +817,6 @@ class ChainOfCommandRouter:
         self.registry = registry or MODEL_REGISTRY
         self.policy = policy or ROUTING_POLICY
         self.judge = judge or HeavyJudge()
-        self.model_manifest_status: Dict[str, Any] = {"status": "NOT_CONFIGURED", "applied": False}
-        manifest_path = os.getenv("SOVEREIGN_MODEL_MANIFEST", "").strip()
-        if manifest_path:
-            accepted = os.getenv("SOVEREIGN_MODEL_MANIFEST_ACCEPTED", "").strip() == "1"
-            try:
-                from .model_lifecycle import apply_release_manifest
-            except ImportError:
-                from model_lifecycle import apply_release_manifest
-            self.model_manifest_status = apply_release_manifest(
-                self.registry,
-                manifest_path,
-                accepted=accepted,
-                retention_accepted=os.getenv("SOVEREIGN_ANTHROPIC_30D_RETENTION_ACCEPTED", "").strip() == "1",
-                expected_version="6.2",
-            )
 
     # ------------------------------------------------------------------------
     # CONTEXT CLASSIFICATION
@@ -1068,8 +939,8 @@ class ChainOfCommandRouter:
 
         if modality not in {"text", "voice"}:
             raise ValueError("modality must be 'text' or 'voice'")
-        if provider_preference not in {"default", "openai", "xai", "luna", "terra", "xai_multi_agent", "anthropic_haiku"}:
-            raise ValueError("provider_preference must be default, openai, xai, luna, terra, xai_multi_agent, or anthropic_haiku")
+        if provider_preference not in {"default", "openai", "xai"}:
+            raise ValueError("provider_preference must be 'default', 'openai', or 'xai'")
 
         request_lower = request.lower()
 
@@ -1089,11 +960,7 @@ class ChainOfCommandRouter:
                 )
             )
         ):
-            if self.registry.get("GPT-6-Cyber", {}).get("catalog_verified"):
-                return "GPT-6-Cyber"
-            if self.registry.get("GPT-5.6-Cyber", {}).get("catalog_verified"):
-                return "GPT-5.6-Cyber"
-            return "GPT-6.2-Astra"
+            return "GPT-DayBreak-Red-latest"
 
         # Code / implementation lane.
         if (
@@ -1106,51 +973,37 @@ class ChainOfCommandRouter:
             or "repository" in request_lower
             or "github" in request_lower
         ):
-            return "GPT-6.2-Sol"
+            return "GPT-5.7-Codex-Cyber"
 
-        # Medical lane: Fable 5.2 requires explicit 30-day retention acceptance.
+        # Medical lane.
         if context == "medical":
-            if self.registry.get("Claude-Fable-5.2", {}).get("enabled") and self.registry.get("Claude-Fable-5.2", {}).get("data_retention_accepted"):
-                return "Claude-Fable-5.2"
-            return "Claude-Opus-5.5"
+            return "Claude-Fable-5.1"
 
         # Legal / financial high-sensitivity lane.
         if context in {
             "legal",
             "financial",
         }:
-            return "GPT-6.2-Astra"
+            return "gpt-6.1-Astra"
 
         # High-risk escalation.
         if risk_score >= 0.90:
-            return "GPT-6.2-Astra"
+            return "gpt-6.1-Astra"
 
-        # Medium-risk reasoning uses Terra.
+        # Medium-risk reasoning.
         if risk_score >= 0.60:
             return "GPT-6.1-Terra"
 
-        # Stable Sovereignty roles resolve to provider IDs in the registry.
-        if provider_preference in {"openai", "terra"}:
+        # Explicit OpenAI lane: Terra is selected for both text and voice.
+        # This is routing metadata; a real authorized provider adapter is
+        # still required before execution can be reported as successful.
+        if provider_preference == "openai":
             return "GPT-6.1-Terra"
-        if provider_preference == "luna":
-            return "GPT-6-Luna"
-        if provider_preference == "anthropic_haiku":
-            if self.registry.get("Claude-Haiku-5.5", {}).get("catalog_verified"):
-                return "Claude-Haiku-5.5"
-            return "Claude-Sonnet-5.5"
-        if provider_preference == "xai_multi_agent":
-            if self.registry.get("Grok-4.20-Multi-Agent", {}).get("catalog_verified"):
-                return "Grok-4.20-Multi-Agent"
-            return "SuperGrok-4.8"
+
         if provider_preference == "xai":
-            if self.registry.get("Grok-4.7", {}).get("catalog_verified"):
-                return "Grok-4.7"
             return "SuperGrok-4.8"
 
-        # Efficient high-volume requests use Luna.
-        if any(term in request_lower for term in ("high volume", "classification", "extract", "low cost")):
-            return "GPT-6-Luna"
-
+        # Main daily model.
         return "SuperGrok-4.8"
 
     # ------------------------------------------------------------------------
@@ -1175,26 +1028,19 @@ class ChainOfCommandRouter:
         # Grok adversarial lane.
         add("SuperGrok-4.8")
 
-        # GPT reasoning and cyber-security lanes.
-        add("GPT-6-Luna")
-        add("GPT-6.1-Terra")
+        # GPT reasoning/code lane.
         if context == "security":
-            if self.registry.get("GPT-6-Cyber", {}).get("catalog_verified"):
-                add("GPT-6-Cyber")
-            if self.registry.get("GPT-5.6-Cyber", {}).get("catalog_verified"):
-                add("GPT-5.6-Cyber")
-            add("GPT-6.2-Astra")
-            if self.registry.get("Claude-Mythos-5.2", {}).get("enabled") and self.registry.get("Claude-Mythos-5.2", {}).get("data_retention_accepted"):
-                add("Claude-Mythos-5.2")
+            add("GPT-DayBreak-Red-latest")
+            add("GPT-5.7-Codex-Cyber")
+        else:
+            add("GPT-6.1-Terra")
 
-        # Claude reasoning lane.
+        # Claude lane.
         if context == "medical":
-            if self.registry.get("Claude-Fable-5.2", {}).get("enabled") and self.registry.get("Claude-Fable-5.2", {}).get("data_retention_accepted"):
-                add("Claude-Fable-5.2")
-            if self.registry.get("Claude-Mythos-5.2", {}).get("enabled") and self.registry.get("Claude-Mythos-5.2", {}).get("data_retention_accepted"):
-                add("Claude-Mythos-5.2")
+            add("Claude-Fable-5.1")
+            add("Claude-Mythos-5.1")
             add("Claude-Opus-5.5")
-        elif context != "security":
+        else:
             add("Claude-Sonnet-5.5")
 
         # Hybrid council router.
@@ -1367,7 +1213,7 @@ class ProviderAdapter:
         model_name: str,
         request: str,
         context: str,
-    ) -> Any:
+    ) -> str:
 
         raise RuntimeError(
             f"No execution adapter is bound for {model_name!r}. "
@@ -1484,40 +1330,15 @@ def main() -> int:
     evidence = LocalEvidenceLog(
         evidence_path or None
     )
-    waste_manager = WasteManager(event_sink=evidence.append)
-    waste_status: Dict[str, Any] = {
-        "status": "UNREPORTED",
-        "reason": "Provider adapter did not return verified usage counters.",
-    }
 
     judge = HeavyJudge(
-        model_name="local-heavy-judge",
+        model_name="SuperGrok-5.7-hybrid",
         repmhl=evidence,
     )
 
     router = ChainOfCommandRouter(
         judge=judge,
     )
-
-    if router.model_manifest_status.get("status") != "NOT_CONFIGURED":
-        evidence.append({
-            "event": "MODEL_MANIFEST_LIFECYCLE",
-            "who": "ChainOfCommandRouter",
-            "what": "load_and_apply_model_manifest",
-            "when": utc_timestamp(),
-            "where": "local_runtime",
-            "why": "release-time provider model lifecycle resolution",
-            "how": "verified manifest hash plus explicit owner acceptance flag; GateOne signature verifier not bound here",
-            "authorization": "explicit_owner_acceptance_flag" if router.model_manifest_status.get("status") == "APPLIED_IN_MEMORY" else "not_accepted",
-            "anthropic_retention_accepted": router.model_manifest_status.get("anthropic_retention_accepted", False),
-            "memory_loaded": False,
-            "network_accessed": False,
-            "files_changed": False,
-            "result": router.model_manifest_status.get("status"),
-            "manifest_sha256": router.model_manifest_status.get("manifest_sha256"),
-            "release_version": router.model_manifest_status.get("release_version"),
-            "applied_roles": router.model_manifest_status.get("applied", []),
-        })
 
     try:
 
@@ -1542,33 +1363,11 @@ def main() -> int:
 
         try:
 
-            provider_result = provider_adapter.execute(
+            primary_output = provider_adapter.execute(
                 model_name=routing.primary_model,
                 request=request,
                 context=routing.context,
             )
-            if isinstance(provider_result, dict):
-                primary_output = provider_result.get("output")
-                if not isinstance(primary_output, str):
-                    raise TypeError("structured provider result must contain string output")
-                session_id = os.getenv("SOVEREIGN_SESSION_ID", "").strip()
-                if session_id:
-                    usage_event = waste_manager.record_provider_usage(
-                        provider_result,
-                        session_id=session_id,
-                        model_role=routing.primary_model,
-                    )
-                    waste_status = {
-                        "status": "RECORDED" if usage_event["event"] == "TOKEN_ACCOUNTING" else "UNREPORTED",
-                        "event": usage_event["event"],
-                    }
-                else:
-                    waste_status = {
-                        "status": "UNREPORTED",
-                        "reason": "SOVEREIGN_SESSION_ID is required to attribute usage safely.",
-                    }
-            else:
-                primary_output = provider_result
 
         except RuntimeError as execution_error:
 
@@ -1659,17 +1458,6 @@ def main() -> int:
             },
 
             "execution": execution_status,
-
-            "model_manifest": router.model_manifest_status,
-
-            "waste_management": {
-                **waste_status,
-                "metrics": [
-                    "input_tokens", "output_tokens", "cached_input_tokens",
-                    "reasoning_tokens", "generated_tokens", "discarded_tokens",
-                    "retained_tokens", "shrink_density", "hydrated_tokens", "rehydrated_tokens"
-                ],
-            },
 
             "heavy_judge": {
                 "model": judge_result["judge_model"],

@@ -105,7 +105,6 @@ The script fails fast with clear errors if deploy, export, or push steps fail.
 
 ## Related documentation
 
-- `docs/MODEL_LIFECYCLE_V6.2.md` — dynamic provider model discovery, Luna/Terra/Sol/Astra, cyber/security lanes, token limits, pricing, deprecation, and state efficiency
 - `CHANGES.md`
 - `MIGRATION.md`
 - `UPSTREAM.md`
