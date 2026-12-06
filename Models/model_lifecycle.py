@@ -40,12 +40,12 @@ DOCS = {
 
 # Stable Sovereignty roles; provider model IDs are deliberately separate.
 ROLE_BINDINGS = {
-    "luna": {"provider": "openai", "preferred_ids": ["gpt-6-luna"], "family_patterns": [r"^gpt-[0-9.]+-luna(?:-[0-9]{4}.*)?$"], "purpose": "efficient_high_volume", "required": True},
-    "terra": {"provider": "openai", "preferred_ids": ["gpt-6.1-terra"], "family_patterns": [r"^gpt-[0-9.]+-terra(?:-[0-9]{4}.*)?$"], "purpose": "visual_reasoning_and_computer_use", "required": True},
-    "sol": {"provider": "openai", "preferred_ids": ["gpt-6.2-sol"], "family_patterns": [r"^gpt-[0-9.]+-sol(?:-[0-9]{4}.*)?$"], "purpose": "general_reasoning_and_agents", "required": True},
-    "astra": {"provider": "openai", "preferred_ids": ["gpt-6.2-astra"], "family_patterns": [r"^gpt-[0-9.]+-astra(?:-[0-9]{4}.*)?$"], "purpose": "highest_reasoning_and_coding", "required": True},
-    "cyber_primary": {"provider": "openai", "preferred_ids": ["gpt-6-cyber"], "family_patterns": [r"^gpt-[0-9.]+-cyber$"], "purpose": "authorized_defensive_security", "required": False},
-    "cyber_compat": {"provider": "openai", "preferred_ids": ["gpt-5.6-cyber"], "family_patterns": [], "purpose": "authorized_defensive_security_compatibility", "required": False},
+    "luna": {"provider": "openai", "preferred_ids": ["gpt-6-luna"], "family_patterns": [r"^gpt-[0-9.]+-luna$"], "purpose": "efficient_high_volume", "required": True},
+    "terra": {"provider": "openai", "preferred_ids": ["gpt-6.1-terra"], "family_patterns": [r"^gpt-[0-9.]+-terra$"], "purpose": "visual_reasoning_and_computer_use", "required": True},
+    "sol": {"provider": "openai", "preferred_ids": ["gpt-6.2-sol"], "family_patterns": [r"^gpt-[0-9.]+-sol$"], "purpose": "general_reasoning_and_agents", "required": True},
+    "astra": {"provider": "openai", "preferred_ids": ["gpt-6.2-astra"], "family_patterns": [r"^gpt-[0-9.]+-astra$"], "purpose": "highest_reasoning_and_coding", "required": True},
+    "cyber_primary": {"provider": "openai", "preferred_ids": ["gpt-6-cyber"], "family_patterns": [r"^gpt-(?:6|[7-9]|[1-9][0-9]+)(?:\.[0-9]+)?-cyber$"], "purpose": "authorized_defensive_security", "required": False},
+    "cyber_compat": {"provider": "openai", "preferred_ids": ["gpt-5.6-cyber"], "family_patterns": [r"^gpt-5\.[0-9]+-cyber$"], "purpose": "authorized_defensive_security_compatibility", "required": False},
     "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "family_patterns": [r"^claude-fable-[0-9.]+$", r"^claude-mythos-[0-9.]+$"], "purpose": "long_horizon_reasoning", "required": False},
     "claude_review": {"provider": "anthropic", "preferred_ids": ["claude-opus-5-5", "claude-sonnet-5-5"], "family_patterns": [r"^claude-opus-[0-9.]+$", r"^claude-sonnet-[0-9.]+$"], "purpose": "review_and_coding", "required": True},
     "claude_high_volume": {"provider": "anthropic", "preferred_ids": ["claude-haiku-5-5"], "family_patterns": [r"^claude-haiku-[0-9.]+$"], "purpose": "high_volume_classification_and_extraction", "required": False},
