@@ -1,8 +1,10 @@
 import copy
+import hashlib
+import json
 import unittest
 from tempfile import TemporaryDirectory
 
-from Models.model_lifecycle import build_release_candidate
+from Models.model_lifecycle import apply_release_manifest, build_release_candidate
 from Models.waste_management import TokenUsage, WasteManager
 from Models.Chain_of_command import MODEL_REGISTRY, ChainOfCommandRouter
 
@@ -72,6 +74,36 @@ class ModelLifecycleTests(unittest.TestCase):
         manifest = build_release_candidate(catalog)
         self.assertEqual(manifest["roles"]["luna"]["api_model_id"], "gpt-6.3-luna")
         self.assertEqual(manifest["roles"]["luna"]["context_window_tokens"], 1200000)
+
+    def test_manifest_requires_gateone_acceptance_and_valid_hash(self):
+        registry = copy.deepcopy(MODEL_REGISTRY)
+        self.assertEqual(
+            apply_release_manifest(registry, "", accepted=False)["status"],
+            "AWAITING_GATEONE_ACCEPTANCE",
+        )
+        roles = {
+            "luna": {"api_model_id": "gpt-6-luna", "lifecycle": "active", "context_window_tokens": 1050000, "max_output_tokens": 128000},
+            "terra": {"api_model_id": "gpt-6.1-terra", "lifecycle": "active", "context_window_tokens": 1050000, "max_output_tokens": 128000},
+            "sol": {"api_model_id": "gpt-6.2-sol", "lifecycle": "active", "context_window_tokens": 1050000, "max_output_tokens": 128000},
+            "astra": {"api_model_id": "gpt-6.2-astra", "lifecycle": "active", "context_window_tokens": 1050000, "max_output_tokens": 128000},
+            "cyber_primary": {"api_model_id": "gpt-6-cyber", "lifecycle": "active", "context_window_tokens": 1050000, "max_output_tokens": 128000},
+            "cyber_compat": {"api_model_id": "gpt-5.6-cyber", "lifecycle": "active"},
+            "claude_reasoning": {"api_model_id": "claude-fable-5-2", "lifecycle": "active"},
+            "claude_review": {"api_model_id": "claude-opus-5-5", "lifecycle": "active"},
+            "claude_cyber": {"api_model_id": "claude-mythos-5-2", "lifecycle": "active"},
+            "xai_primary": {"api_model_id": "grok-4.7", "lifecycle": "active"},
+        }
+        body = {"release_version": "6.2", "promotion": "CANDIDATE_ONLY", "blockers": [], "roles": roles}
+        digest = hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        manifest = {**body, "manifest_sha256": digest}
+        with TemporaryDirectory() as directory:
+            path = directory + "/manifest.json"
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump({"release_candidate": manifest}, handle)
+            result = apply_release_manifest(registry, path, accepted=True)
+        self.assertEqual(result["status"], "APPLIED_IN_MEMORY")
+        self.assertEqual(registry["GPT-6-Luna"]["api_model_id"], "gpt-6-luna")
+        self.assertTrue(registry["Claude-Mythos-5.2"]["enabled"])
 
     def test_deprecated_model_is_not_selected(self):
         catalog = {
