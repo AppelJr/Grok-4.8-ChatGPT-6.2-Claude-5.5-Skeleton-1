@@ -1,4 +1,4 @@
-[![Python CI — Lint & Tests](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/python-ci.yml/badge.svg)](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/python-ci.yml) [![Deploy](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/deploy.yml/badge.svg)](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/deploy.yml) [![NowSecure Mobile SBOM](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/nowsecure-mobile-sbom.yml/badge.svg)](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/nowsecure-mobile-sbom.yml) [![OAuth API Generator — Validation & Release](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/oauth-api-generator.yml/badge.svg)](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/oauth-api-generator.yml) [![SCAR.yml — Sovereign Compliance Audit Record](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/SCAR.yml/badge.svg)](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/SCAR.yml) [![Diamond Lattice 5D Core v0.1](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/Diamond-Lattice-5D-Core.yml/badge.svg)](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/Diamond-Lattice-5D-Core.yml) [![Repository Watchdog](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/Sovereign_Watchdog.yml/badge.svg)](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/Sovereign_Watchdog.yml) [![CI](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/ci.yml/badge.svg)](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/ci.yml) [![Quart App CI](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/Quart.yml/badge.svg)](https://github.com/AppelJr/Grok-4.7-ChatGPT-6-Claude-5.5-Skeleton/actions/workflows/Quart.yml)
+[![Python CI — Lint & Tests](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/python-ci.yml/badge.svg)](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/python-ci.yml) [![Deploy](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/deploy.yml/badge.svg)](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/deploy.yml) [![NowSecure Mobile SBOM](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/nowsecure-mobile-sbom.yml/badge.svg)](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/nowsecure-mobile-sbom.yml) [![OAuth API Generator — Validation & Release](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/oauth-api-generator.yml/badge.svg)](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/oauth-api-generator.yml) [![SCAR.yml — Sovereign Compliance Audit Record](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/SCAR.yml/badge.svg)](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/SCAR.yml) [![Diamond Lattice 5D Core v0.1](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/Diamond-Lattice-5D-Core.yml/badge.svg)](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/Diamond-Lattice-5D-Core.yml) [![Repository Watchdog](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/Sovereign_Watchdog.yml/badge.svg)](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/Sovereign_Watchdog.yml) [![CI](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/ci.yml/badge.svg)](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/ci.yml) [![Quart App CI](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/Quart.yml/badge.svg)](https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/actions/workflows/Quart.yml)
 # @claude @codex @copilot @grok @DuckDuckGo
 
 This is the main dedicated branch. All changes by Claude Grok/Ara GPT/Codex Copilot must be made in their dedicated branch.
@@ -6,7 +6,29 @@ Do not push directly to main. Create a Pull Request for review.
 
 ---
 
-# https://github.com/AppelJr/Grok-4.8-ChatGPT-6.1-Claude-5.5-Skeleton/tree/main
+# https://github.com/AppelJr/Grok-4.8-ChatGPT-6.2-Claude-5.5-Skeleton-1/tree/main
+
+## Model chain — internal release record
+
+**Bundle generation:** 6.2  
+**Chain label:** Grok 4.8 → GPT 6.2 → Claude 5.5
+
+| Provider | Local chain identity | Release channel | Evidence state |
+|---|---|---|---|
+| xAI | Grok 4.8 | Internal bot release; not publicly listed | Owner-declared internal release; provider API execution ID not independently verified here |
+| OpenAI | GPT 6.2 | Model-family target for bundle 6.2 | Chain label updated; exact API model IDs remain adapter/catalog dependent |
+| Anthropic | Claude 5.5 | Model-family target for bundle 6.2 | Chain label retained; exact API model IDs remain adapter/catalog dependent |
+
+These are chain identities and release-channel records, not a claim that each provider publicly lists these exact aliases or that this repository has verified live API execution. Do not substitute a public model ID for the internal Grok 4.8 bot identity without adapter evidence.
+
+## Sovereignty license
+
+- Base license: `LICENSES/SOVEREIGNTY-LICENSE-2.2.2.md` (preserved unchanged).
+- Revenue amendment: `LICENSES/SOVEREIGNTY-LICENSE-2.2.3-AMENDMENT.md`.
+- Amendment status: **COUNSEL-REVIEW DRAFT — NOT EFFECTIVE**.
+- Commercial revenue rights, royalty rates, and payment obligations require verified licensing authority and a completed, executed Schedule A or separate commercial agreement.
+- Canonical compliance workspace: https://github.com/AppelJr/openai-compliance-stack
+
 
 This repository is the full SuperGrok workspace: dashboard, bridge, backend, mobile, voice, security, and support modules all live here.
 
