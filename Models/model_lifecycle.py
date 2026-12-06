@@ -46,7 +46,7 @@ ROLE_BINDINGS = {
     "astra": {"provider": "openai", "preferred_ids": ["gpt-6.2-astra"], "family_patterns": [r"^gpt-[0-9.]+-astra(?:-[0-9]{4}.*)?$"], "purpose": "highest_reasoning_and_coding", "required": True},
     "cyber_primary": {"provider": "openai", "preferred_ids": ["gpt-6-cyber"], "family_patterns": [r"^gpt-[0-9.]+-cyber$"], "purpose": "authorized_defensive_security", "required": True},
     "cyber_compat": {"provider": "openai", "preferred_ids": ["gpt-5.6-cyber"], "family_patterns": [], "purpose": "authorized_defensive_security_compatibility", "required": False},
-    "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "family_patterns": [r"^claude-fable-[0-9.]+$", r"^claude-mythos-[0-9.]+$"], "purpose": "long_horizon_reasoning", "required": True},
+    "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "family_patterns": [r"^claude-fable-[0-9.]+$", r"^claude-mythos-[0-9.]+$"], "purpose": "long_horizon_reasoning", "required": False},
     "claude_review": {"provider": "anthropic", "preferred_ids": ["claude-opus-5-5", "claude-sonnet-5-5"], "family_patterns": [r"^claude-opus-[0-9.]+$", r"^claude-sonnet-[0-9.]+$"], "purpose": "review_and_coding", "required": True},
     "claude_cyber": {"provider": "anthropic", "preferred_ids": ["claude-mythos-5-2"], "family_patterns": [r"^claude-mythos-[0-9.]+$"], "purpose": "verified_defensive_security", "required": False},
     "xai_primary": {"provider": "xai", "preferred_ids": ["grok-4.8"], "family_patterns": [r"^grok-[0-9]+(?:\.[0-9]+)?$"], "purpose": "xai_daily_reasoning", "required": False},
@@ -415,7 +415,8 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
     return body
 
 def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: str, *,
-                           accepted: bool = False, expected_version: str = "6.2") -> dict[str, Any]:
+                           accepted: bool = False, retention_accepted: bool = False,
+                           expected_version: str = "6.2") -> dict[str, Any]:
     """Apply a verified release manifest to an in-memory registry after GateOne acceptance."""
     if not accepted:
         return {"status": "AWAITING_GATEONE_ACCEPTANCE", "applied": False}
@@ -486,12 +487,20 @@ def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: s
         if value.get("lifecycle") != "active":
             raise ValueError(f"role {role} is not confirmed active")
         entry = registry[target]
+        if target in {"Claude-Fable-5.2", "Claude-Mythos-5.2"} and not retention_accepted:
+            entry["enabled"] = False
+            entry["data_retention_accepted"] = False
+            entry["execution_status"] = "blocked_by_provider_retention_policy"
+            disabled.append(target)
+            continue
         entry["api_model_id"] = model_id
         entry["context_window_tokens"] = value.get("context_window_tokens")
         entry["max_input_tokens"] = value.get("max_input_tokens")
         entry["max_output_tokens"] = value.get("max_output_tokens")
         entry["enabled"] = True
         entry["catalog_verified"] = True
+        if target in {"Claude-Fable-5.2", "Claude-Mythos-5.2"}:
+            entry["data_retention_accepted"] = True
         entry["execution_status"] = "catalog_verified_adapter_still_required"
         entry["catalog_manifest_sha256"] = digest
         applied.append(target)
