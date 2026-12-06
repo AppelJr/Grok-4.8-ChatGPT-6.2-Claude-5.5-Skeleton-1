@@ -118,7 +118,8 @@ def _openai_catalog() -> list[dict[str, Any]]:
             "created_at": item.get("created"),
             "lifecycle": lifecycle,
             "shutdown_date": shutdown_date,
-            "max_input_tokens": spec.get("max_input_tokens"),
+            "max_input_tokens": None,
+            "context_window_tokens": spec.get("context_window_tokens"),
             "max_output_tokens": spec.get("max_output_tokens"),
             "input_price_per_million": spec.get("input_price_per_million"),
             "output_price_per_million": spec.get("output_price_per_million"),
@@ -157,6 +158,7 @@ def _anthropic_catalog() -> list[dict[str, Any]]:
                 "deprecated_at": item.get("deprecated_at"),
                 "retirement_date": item.get("retires_at"),
                 "max_input_tokens": item.get("max_input_tokens"),
+                "context_window_tokens": item.get("max_input_tokens"),
                 "max_output_tokens": item.get("max_tokens"),
                 "parameter_count": None,
                 "parameter_count_status": "NOT_PUBLISHED",
@@ -197,7 +199,8 @@ def _xai_catalog() -> list[dict[str, Any]]:
             "created_at": item.get("created_at") or item.get("created"),
             "lifecycle": item.get("lifecycle", "unknown"),
             "shutdown_date": item.get("shutdown_date"),
-            "max_input_tokens": detail.get("max_input_tokens") or detail.get("context_length"),
+            "max_input_tokens": detail.get("max_input_tokens"),
+            "context_window_tokens": detail.get("max_input_tokens") or detail.get("context_length"),
             "max_output_tokens": detail.get("max_output_tokens") or detail.get("max_completion_tokens"),
             "parameter_count": None,
             "parameter_count_status": "NOT_PUBLISHED",
@@ -212,12 +215,12 @@ def _xai_catalog() -> list[dict[str, Any]]:
     return output
 
 OPENAI_DOC_SPECS = {
-    "gpt-6-luna": {"max_input_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 0.10, "output_price_per_million": 0.50},
-    "gpt-6.1-terra": {"max_input_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 1.00, "output_price_per_million": 5.00},
-    "gpt-6.2-sol": {"max_input_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 2.00, "output_price_per_million": 10.00},
-    "gpt-6.2-astra": {"max_input_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 8.00, "output_price_per_million": 40.00},
-    "gpt-6-cyber": {"max_input_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 20.00, "output_price_per_million": 100.00},
-    "gpt-5.6-cyber": {"max_input_tokens": 400000, "max_output_tokens": 128000, "input_price_per_million": 12.50, "output_price_per_million": 75.00},
+    "gpt-6-luna": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 0.10, "output_price_per_million": 0.50},
+    "gpt-6.1-terra": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 1.00, "output_price_per_million": 5.00},
+    "gpt-6.2-sol": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 2.00, "output_price_per_million": 10.00},
+    "gpt-6.2-astra": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 8.00, "output_price_per_million": 40.00},
+    "gpt-6-cyber": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 20.00, "output_price_per_million": 100.00},
+    "gpt-5.6-cyber": {"context_window_tokens": 400000, "max_output_tokens": 128000, "input_price_per_million": 12.50, "output_price_per_million": 75.00},
 }
 
 def _fetch_documented_replacements(provider: str) -> dict[str, str]:
@@ -320,7 +323,7 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
                         break
         if selected:
             if binding.get("required", True) and (
-                selected.get("max_input_tokens") is None or selected.get("max_output_tokens") is None
+                selected.get("context_window_tokens") is None or selected.get("max_output_tokens") is None
             ):
                 blockers.append(f"{role}: official input/output token limits are not confirmed for {selected['id']}")
             roles[role] = {
@@ -328,6 +331,7 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
                 "api_model_id": selected["id"],
                 "lifecycle": selected.get("lifecycle", "unknown"),
                 "max_input_tokens": selected.get("max_input_tokens"),
+                "context_window_tokens": selected.get("context_window_tokens"),
                 "max_output_tokens": selected.get("max_output_tokens"),
                 "parameter_count": selected.get("parameter_count"),
                 "parameter_count_status": selected.get("parameter_count_status", "NOT_PUBLISHED"),
