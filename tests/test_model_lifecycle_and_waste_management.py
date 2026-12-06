@@ -91,6 +91,7 @@ class ModelLifecycleTests(unittest.TestCase):
             "claude_reasoning": {"api_model_id": "claude-fable-5-2", "lifecycle": "active", "context_window_tokens": 1000000, "max_output_tokens": 128000},
             "claude_review": {"api_model_id": "claude-opus-5-5", "lifecycle": "active", "context_window_tokens": 1000000, "max_output_tokens": 128000},
             "claude_cyber": {"api_model_id": "claude-mythos-5-2", "lifecycle": "active"},
+            "claude_high_volume": {"api_model_id": "claude-haiku-5-5", "lifecycle": "active"},
             "xai_primary": {"api_model_id": "grok-4.7", "lifecycle": "active"},
         }
         body = {
@@ -134,7 +135,7 @@ class ChainRegistryTests(unittest.TestCase):
         expected = {
             "GPT-6-Luna", "GPT-6.1-Terra", "GPT-6.2-Sol", "GPT-6.2-Astra",
             "GPT-6-Cyber", "GPT-5.6-Cyber", "Claude-Fable-5.2",
-            "Claude-Mythos-5.2", "local-heavy-judge",
+            "Claude-Mythos-5.2", "Claude-Haiku-5.5", "local-heavy-judge",
         }
         self.assertTrue(expected.issubset(MODEL_REGISTRY))
 
@@ -150,6 +151,19 @@ class ChainRegistryTests(unittest.TestCase):
         registry["Claude-Fable-5.2"]["enabled"] = True
         registry["Claude-Fable-5.2"]["data_retention_accepted"] = True
         self.assertEqual(router.select_model("medical review", "medical", 0.95), "Claude-Fable-5.2")
+
+    def test_anthropic_haiku_requires_catalog_verification(self):
+        registry = copy.deepcopy(MODEL_REGISTRY)
+        router = ChainOfCommandRouter(registry=registry)
+        self.assertEqual(
+            router.select_model("classify records", "general", 0.10, provider_preference="anthropic_haiku"),
+            "Claude-Sonnet-5.5",
+        )
+        registry["Claude-Haiku-5.5"]["catalog_verified"] = True
+        self.assertEqual(
+            router.select_model("classify records", "general", 0.10, provider_preference="anthropic_haiku"),
+            "Claude-Haiku-5.5",
+        )
 
     def test_xai_routes_use_catalog_verified_api_ids(self):
         registry = copy.deepcopy(MODEL_REGISTRY)
