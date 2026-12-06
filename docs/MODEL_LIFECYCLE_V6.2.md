@@ -23,16 +23,16 @@ API keys are read from OPENAI_API_KEY, ANTHROPIC_API_KEY, and XAI_API_KEY. They 
 
 The documented API IDs are not all numbered 6.2. Release version 6.2 is the Sovereignty package version; it must not rewrite provider model IDs.
 
-| Sovereignty role | Provider API ID | Documented context | Maximum output |
-|---|---|---:|---:|
-| Luna | gpt-6-luna | 1.05M tokens | 128K tokens |
-| Terra | gpt-6.1-terra | 1.05M tokens | 128K tokens |
-| Sol | gpt-6.2-sol | 1.05M tokens | 128K tokens |
-| Astra | gpt-6.2-astra | 1.05M tokens | 128K tokens |
-| Cyber primary | gpt-6-cyber | 1.05M tokens | 128K tokens |
-| Cyber compatibility | gpt-5.6-cyber | 400K tokens | 128K tokens |
+| Sovereignty role | Provider API ID | Context window | Max input | Max output | Input / output price per MTok |
+|---|---|---:|---:|---:|---:|
+| Luna | gpt-6-luna | 1.05M | Not separately published | 128K | $0.10 / $0.50 |
+| Terra | gpt-6.1-terra | 1.05M | Not separately published | 128K | $1 / $5 |
+| Sol | gpt-6.2-sol | 1.05M | 922K | 128K | $2 / $10 |
+| Astra | gpt-6.2-astra | 1.05M | 922K | 128K | $8 / $40 |
+| Cyber primary | gpt-6-cyber | 1.05M | Not separately published | 128K | $20 / $100 |
+| Cyber compatibility | gpt-5.6-cyber | 400K | Not separately published | 128K | $12.50 / $75 |
 
-GPT-6 Cyber requires Daybreak Red access and approval. GPT-5.6 Cyber is also a Daybreak Red restricted cybersecurity model. The Daybreak Red program is an access boundary, not itself a model ID.
+GPT-6 Cyber requires Daybreak Red access and approval. GPT-5.6 Cyber is also available only to Daybreak Red customers. The separate legacy API alias gpt-daybreak-red-latest is deprecated and is disabled in the registry. The Daybreak Red program is an access boundary, not a current model ID.
 
 The model parameter count / trained weight count is not published in the cited provider model specifications. It must remain null / NOT_PUBLISHED. Never infer parameter counts from model names, token limits, pricing, or benchmark scores.
 
@@ -62,6 +62,18 @@ To load a generated manifest into the router, set the local manifest path. The r
     SOVEREIGN_ANTHROPIC_30D_RETENTION_ACCEPTED=1
 
 The final variable is required only if Fable 5.2 or Mythos 5.2 should be enabled. Without it, those two models remain disabled and the medical route falls back to Opus 5.5. The accepted manifest is hash-verified and applied to the in-memory registry only. The transition is written to the local evidence sink. A blocked manifest, hash mismatch, version mismatch, unresolved required role, or non-active model fails closed.
+
+## Anthropic documented model metadata
+
+| Model | API model ID | Context window | Max output | Input / output price per MTok | Lifecycle note |
+|---|---|---:|---:|---:|---|
+| Fable 5.2 | claude-fable-5-2 | 1M | 128K | $8 / $40 | Not sooner than Nov 9, 2027 |
+| Mythos 5.2 | claude-mythos-5-2 | 1M | 128K | $8 / $40 | Verification required; not sooner than Nov 9, 2027 |
+| Opus 5.5 | claude-opus-5-5 | 1M | 128K | $4 / $20 | Not sooner than Sep 22, 2027 |
+| Sonnet 5.5 | claude-sonnet-5-5 | 1M | 128K | $2 / $10 | Not sooner than Sep 28, 2027 |
+| Haiku 5.5 | claude-haiku-5-5 | 1M | 128K | From $0.10 / $0.50 | Not sooner than Oct 7, 2027 |
+
+The Anthropic Models API supplies lifecycle and max input/output metadata for the authenticated account. Fable 5.2 and Mythos 5.2 carry the separate 30-day retention requirement documented below.
 
 ## xAI documented model metadata
 
