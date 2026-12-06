@@ -254,6 +254,26 @@ class WasteManagementTests(unittest.TestCase):
                 {"n": 42},
             )
 
+    def test_excessive_shrink_requires_explicit_review_before_rehydration(self):
+        manager = WasteManager(shrink_review_threshold=0.35)
+        checkpoint = manager.dehydrate(
+            {"n": 5},
+            session_id="s-shrink",
+            sequence=5,
+            epoch=2,
+            usage=TokenUsage(generated_tokens=100, discarded_tokens=60, retained_tokens=40),
+        )
+        self.assertEqual(checkpoint["loss_prevention"], "REVIEW_REQUIRED")
+        self.assertFalse(checkpoint["eligible_for_rehydration"])
+        with self.assertRaises(ValueError):
+            manager.rehydrate(checkpoint, expected_session_id="s-shrink")
+        approved = manager.approve_checkpoint(checkpoint, accepted=True)
+        self.assertEqual(approved["loss_prevention"], "REVIEW_ACCEPTED")
+        self.assertEqual(
+            manager.rehydrate(approved, expected_session_id="s-shrink", minimum_epoch=2),
+            {"n": 5},
+        )
+
     def test_tamper_is_rejected(self):
         manager = WasteManager()
         checkpoint = manager.dehydrate({"n": 1}, session_id="s1", sequence=1, epoch=1)
