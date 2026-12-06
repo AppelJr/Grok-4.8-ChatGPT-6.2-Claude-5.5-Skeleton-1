@@ -63,6 +63,15 @@ To load a generated manifest into the router, set the local manifest path. The r
 
 The final variable is required only if Fable 5.2 or Mythos 5.2 should be enabled. Without it, those two models remain disabled and the medical route falls back to Opus 5.5. The accepted manifest is hash-verified and applied to the in-memory registry only. The transition is written to the local evidence sink. A blocked manifest, hash mismatch, version mismatch, unresolved required role, or non-active model fails closed.
 
+## xAI documented model metadata
+
+| API model ID | Context window | Maximum output | Input / cached input / output price per MTok |
+|---|---:|---:|---:|
+| grok-4.7 | 500K | Not published on the model page | $2.00 / $0.50 / $6.00 |
+| grok-4.20-multi-agent-0309 | 1M | Not published on the model page | $1.25 / $0.20 / $2.50 |
+
+The xAI catalog is account-scoped. A model appearing in the authenticated catalog confirms current API availability to that key; absence is an availability signal, not an official retirement date. The runtime does not invent a retirement date or maximum output limit when xAI has not published one.
+
 ## Cyber and security model lanes
 
 - GPT-6 Cyber: primary specialized defensive security lane; Daybreak Red access is required.
