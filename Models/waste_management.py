@@ -10,7 +10,10 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import os
+import tempfile
 import time
+from pathlib import Path
 from dataclasses import dataclass, asdict
 from typing import Any, Callable, Mapping
 
@@ -208,8 +211,53 @@ class WasteManager:
             "compressed_bytes": len(compressed),
             "payload_sha256": checkpoint["payload_sha256"],
             "state_sha256": checkpoint["state_sha256"],
-            "state_location": "DEVICE_LOCAL",
+            "state_location": "CHECKPOINT_READY_FOR_LOCAL_STORAGE",
         })
+        return checkpoint
+
+    def save_checkpoint(self, path: str, checkpoint: Mapping[str, Any]) -> str:
+        """Atomically persist a checkpoint locally with owner-only permissions."""
+        if not path or str(path).strip() in {"/", "."}:
+            raise ValueError("unsafe checkpoint path")
+        if checkpoint.get("schema") != "sovereignty.local-checkpoint.v1":
+            raise ValueError("unsupported checkpoint schema")
+        destination = Path(path).expanduser()
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        serialized = _canonical(dict(checkpoint)) + b"\n"
+        temp_name = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="wb",
+                prefix=".sovereignty-checkpoint-",
+                dir=str(destination.parent),
+                delete=False,
+            ) as handle:
+                temp_name = handle.name
+                os.chmod(temp_name, 0o600)
+                handle.write(serialized)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temp_name, destination)
+            os.chmod(destination, 0o600)
+        finally:
+            if temp_name and os.path.exists(temp_name):
+                os.unlink(temp_name)
+        digest = _sha256(serialized)
+        self._emit("CHECKPOINT_PERSISTED", {
+            "checkpoint_sha256": digest,
+            "checkpoint_bytes": len(serialized),
+            "storage": "DEVICE_LOCAL",
+            "permissions": "0600",
+        })
+        return digest
+
+    def load_checkpoint(self, path: str) -> dict[str, Any]:
+        """Load a persisted checkpoint; cryptographic validation occurs in rehydrate."""
+        if not path or str(path).strip() in {"/", "."}:
+            raise ValueError("unsafe checkpoint path")
+        checkpoint = json.loads(Path(path).expanduser().read_text(encoding="utf-8"))
+        if not isinstance(checkpoint, dict) or checkpoint.get("schema") != "sovereignty.local-checkpoint.v1":
+            raise ValueError("unsupported checkpoint file")
         return checkpoint
 
     def rehydrate(self, checkpoint: Mapping[str, Any], *, expected_session_id: str,
@@ -238,7 +286,7 @@ class WasteManager:
             "compressed_bytes": len(compressed),
             "payload_sha256": checkpoint["payload_sha256"],
             "state_sha256": checkpoint["state_sha256"],
-            "state_location": "DEVICE_LOCAL",
+            "state_location": "VERIFIED_CHECKPOINT",
         })
         return state
 
