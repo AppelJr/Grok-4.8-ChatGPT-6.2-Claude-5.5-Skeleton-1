@@ -25,6 +25,10 @@ def _canonical(value: Any) -> bytes:
 def _sha256(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
+def _checkpoint_digest(checkpoint: Mapping[str, Any]) -> str:
+    unsigned = {key: value for key, value in checkpoint.items() if key != "checkpoint_sha256"}
+    return _sha256(_canonical(unsigned))
+
 def _nonnegative_int(name: str, value: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise ValueError(f"{name} must be a non-negative integer")
@@ -199,7 +203,9 @@ class WasteManager:
         )
 
     def dehydrate(self, state: Mapping[str, Any], *, session_id: str,
-                  sequence: int, epoch: int) -> dict[str, Any]:
+                  sequence: int, epoch: int,
+                  usage: TokenUsage | None = None,
+                  model_role: str = "local_memory_compaction") -> dict[str, Any]:
         """Create a compressed, integrity-bound local checkpoint.
 
         The state remains local. Only checkpoint hash and counters are emitted.
@@ -208,6 +214,10 @@ class WasteManager:
         _nonnegative_int("epoch", epoch)
         if not session_id:
             raise ValueError("session_id is required")
+        loss_status = "UNREPORTED"
+        if usage is not None:
+            usage_event = self.record_usage(usage, session_id=session_id, model_role=model_role)
+            loss_status = usage_event["metadata"]["loss_prevention"]
         raw = _canonical(dict(state))
         compressed = gzip.compress(raw, mtime=0)
         checkpoint = {
@@ -221,7 +231,10 @@ class WasteManager:
             "state_sha256": _sha256(raw),
             "raw_bytes": len(raw),
             "compressed_bytes": len(compressed),
+            "loss_prevention": loss_status,
+            "eligible_for_rehydration": loss_status != "REVIEW_REQUIRED",
         }
+        checkpoint["checkpoint_sha256"] = _checkpoint_digest(checkpoint)
         self._emit("STATE_DEHYDRATED", {
             "session_id": session_id,
             "sequence": sequence,
@@ -240,6 +253,8 @@ class WasteManager:
             raise ValueError("unsafe checkpoint path")
         if checkpoint.get("schema") != "sovereignty.local-checkpoint.v1":
             raise ValueError("unsupported checkpoint schema")
+        if checkpoint.get("checkpoint_sha256") != _checkpoint_digest(checkpoint):
+            raise ValueError("checkpoint envelope hash mismatch")
         destination = Path(path).expanduser()
         destination.parent.mkdir(parents=True, exist_ok=True)
         serialized = _canonical(dict(checkpoint)) + b"\n"
@@ -283,11 +298,39 @@ class WasteManager:
             raise ValueError("unsupported checkpoint file")
         return checkpoint
 
+    def approve_checkpoint(self, checkpoint: Mapping[str, Any], *, accepted: bool = False) -> dict[str, Any]:
+        """Clear a shrink review only after explicit caller/GateOne acceptance."""
+        if not accepted:
+            raise PermissionError("explicit loss-review acceptance is required")
+        if checkpoint.get("schema") != "sovereignty.local-checkpoint.v1":
+            raise ValueError("unsupported checkpoint schema")
+        if checkpoint.get("checkpoint_sha256") != _checkpoint_digest(checkpoint):
+            raise ValueError("checkpoint envelope hash mismatch")
+        if checkpoint.get("loss_prevention") != "REVIEW_REQUIRED":
+            raise ValueError("checkpoint is not awaiting loss-prevention review")
+        approved = dict(checkpoint)
+        approved["loss_prevention"] = "REVIEW_ACCEPTED"
+        approved["eligible_for_rehydration"] = True
+        approved.pop("checkpoint_sha256", None)
+        approved["checkpoint_sha256"] = _checkpoint_digest(approved)
+        self._emit("CHECKPOINT_LOSS_REVIEW_ACCEPTED", {
+            "session_id": approved["session_id"],
+            "sequence": approved["sequence"],
+            "epoch": approved["epoch"],
+            "checkpoint_sha256": approved["checkpoint_sha256"],
+            "authorization": "explicit_gateone_acceptance",
+        })
+        return approved
+
     def rehydrate(self, checkpoint: Mapping[str, Any], *, expected_session_id: str,
                   minimum_epoch: int = 0) -> dict[str, Any]:
         """Verify and restore a local checkpoint; reject rollback or tampering."""
         if checkpoint.get("schema") != "sovereignty.local-checkpoint.v1":
             raise ValueError("unsupported checkpoint schema")
+        if checkpoint.get("checkpoint_sha256") != _checkpoint_digest(checkpoint):
+            raise ValueError("checkpoint envelope hash mismatch")
+        if not checkpoint.get("eligible_for_rehydration", True):
+            raise ValueError("checkpoint is blocked by loss-prevention review")
         if checkpoint.get("session_id") != expected_session_id:
             raise ValueError("checkpoint session mismatch")
         sequence = _nonnegative_int("sequence", checkpoint.get("sequence"))
