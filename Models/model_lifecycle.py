@@ -138,14 +138,14 @@ def _openai_catalog() -> list[dict[str, Any]]:
             "zdr_requirement": spec.get("zdr_requirement"),
             "parameter_count": None,
             "parameter_count_status": "NOT_PUBLISHED",
-            "modalities": ["text", "image"] if spec else None,
+            "modalities": item.get("modalities"),
             "pricing": {
                 "input_per_million": spec.get("input_price_per_million"),
                 "cached_input_per_million": spec.get("cached_input_price_per_million"),
                 "output_per_million": spec.get("output_price_per_million"),
             } if spec else None,
             "replacement_id": DOCUMENTED_REPLACEMENTS["openai"].get(model_id),
-            "documentation": DOCS["openai"],
+            "documentation": spec.get("documentation", DOCS["openai"]),
             "metadata_source": "OpenAI Models API plus official model specification",
         })
     return output
@@ -198,7 +198,7 @@ def _anthropic_catalog() -> list[dict[str, Any]]:
                 "cached_input_price_per_million": pricing.get("cached_input_price_per_million") if pricing else None,
                 "output_price_per_million": pricing.get("output_price_per_million") if pricing else None,
                 "replacement_id": DOCUMENTED_REPLACEMENTS["anthropic"].get(model_id),
-                "documentation": DOCS["anthropic"],
+                "documentation": pricing.get("documentation", DOCS["anthropic"]) if pricing else DOCS["anthropic"],
                 "metadata_source": "Anthropic Models API",
             })
         if payload.get("has_more") and payload.get("last_id"):
@@ -253,9 +253,9 @@ def _xai_catalog() -> list[dict[str, Any]]:
             "lifecycle": item.get("lifecycle", "active"),
             "lifecycle_source": "listed as available to the authenticated API key; retirement dates are not exposed by this catalog",
             "shutdown_date": item.get("shutdown_date"),
-            "max_input_tokens": None,
+            "max_input_tokens": spec.get("max_input_tokens"),
             "context_window_tokens": spec.get("context_window_tokens"),
-            "max_output_tokens": item.get("max_output_tokens"),
+            "max_output_tokens": item.get("max_output_tokens") or spec.get("max_output_tokens"),
             "parameter_count": None,
             "parameter_count_status": "NOT_PUBLISHED",
             "modalities": item.get("modalities"),
@@ -266,7 +266,7 @@ def _xai_catalog() -> list[dict[str, Any]]:
             } if spec else None,
             "aliases": item.get("aliases"),
             "replacement_id": None,
-            "documentation": DOCS["xai"],
+            "documentation": spec.get("documentation", DOCS["xai"]),
             "metadata_source": "xAI authenticated model catalog plus official model/pricing documentation",
         })
     return output
