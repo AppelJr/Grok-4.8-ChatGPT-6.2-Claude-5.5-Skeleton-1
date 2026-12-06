@@ -255,10 +255,12 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
     "Claude-Mythos-5.2": {
         "provider": "anthropic",
         "api_model_id": "claude-mythos-5-2",
-        "policy": "strict security and high-assurance review",
+        "policy": "strict defensive security and high-assurance review",
         "role": "security_review",
-        "enabled": True,
-        "documentation": "https://platform.claude.com/docs/en/models/overview",
+        "access_tier": "Anthropic Cyber Verification Program approval required",
+        "enabled": False,
+        "execution_status": "verification_required",
+        "documentation": "https://platform.claude.com/docs/en/models/mythos-5-2/overview",
     },
 
     # ------------------------------------------------------------------------
@@ -1105,13 +1107,16 @@ class ChainOfCommandRouter:
             add("GPT-6-Cyber")
             add("GPT-5.6-Cyber")
             add("GPT-6.2-Astra")
+            if self.registry.get("Claude-Mythos-5.2", {}).get("enabled"):
+                add("Claude-Mythos-5.2")
 
-        # Claude lane.
+        # Claude reasoning lane.
         if context == "medical":
             add("Claude-Fable-5.2")
-            add("Claude-Mythos-5.2")
+            if self.registry.get("Claude-Mythos-5.2", {}).get("enabled"):
+                add("Claude-Mythos-5.2")
             add("Claude-Opus-5.5")
-        else:
+        elif context != "security":
             add("Claude-Sonnet-5.5")
 
         # Hybrid council router.
