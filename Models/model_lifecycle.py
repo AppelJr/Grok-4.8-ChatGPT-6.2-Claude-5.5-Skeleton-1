@@ -146,7 +146,7 @@ def _openai_catalog() -> list[dict[str, Any]]:
                 "output_per_million": spec.get("output_price_per_million"),
             } if spec else None,
             "replacement_id": DOCUMENTED_REPLACEMENTS["openai"].get(model_id),
-            "documentation": spec.get("documentation", DOCS["openai"]),
+            "documentation": spec.get("documentation", {"model_page": f"{DOCS['openai']['models']}/{model_id}"}),
             "metadata_source": "OpenAI Models API plus official model specification",
         })
     return output
@@ -198,7 +198,7 @@ def _anthropic_catalog() -> list[dict[str, Any]]:
                 "cached_input_price_per_million": pricing.get("cached_input_price_per_million") if pricing else None,
                 "output_price_per_million": pricing.get("output_price_per_million") if pricing else None,
                 "replacement_id": DOCUMENTED_REPLACEMENTS["anthropic"].get(model_id),
-                "documentation": pricing.get("documentation", DOCS["anthropic"]) if pricing else DOCS["anthropic"],
+                "documentation": pricing.get("documentation", {"model_page": f"https://platform.claude.com/docs/en/models/{model_id.removeprefix('claude-')}/overview"}) if pricing else DOCS["anthropic"],
                 "metadata_source": "Anthropic Models API",
             })
         if payload.get("has_more") and payload.get("last_id"):
@@ -266,7 +266,7 @@ def _xai_catalog() -> list[dict[str, Any]]:
             } if spec else None,
             "aliases": item.get("aliases"),
             "replacement_id": None,
-            "documentation": spec.get("documentation", DOCS["xai"]),
+            "documentation": spec.get("documentation", {"model_page": f"https://docs.x.ai/developers/models/{model_id}"}),
             "metadata_source": "xAI authenticated model catalog plus official model/pricing documentation",
         })
     return output
