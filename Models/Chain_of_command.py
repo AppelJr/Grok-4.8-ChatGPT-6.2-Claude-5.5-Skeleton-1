@@ -411,8 +411,8 @@ ROUTING_POLICY: Dict[str, Any] = {
         "high_risk": {
             "prefer": "highest_quality",
             "models": [
-                "Claude-Fable-5.1",
-                "Claude-Mythos-5.1",
+                "Claude-Fable-5.2",
+                "Claude-Mythos-5.2",
                 "Claude-Opus-5.5",
                 "GPT-6.2-Astra",
                 "GPT-6-Cyber",
@@ -1056,7 +1056,7 @@ class ChainOfCommandRouter:
 
         # High-risk escalation.
         if risk_score >= 0.90:
-            return "gpt-6.1-Astra"
+            return "GPT-6.2-Astra"
 
         # High-risk escalation.
         if risk_score >= 0.90:
