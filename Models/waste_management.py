@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Numeric-only token waste management, loss prevention and local state hydration.
+
+This module never records prompts, completions, summaries, keys, or checkpoint
+contents in telemetry. Checkpoint payloads are local data; SCAR events contain
+only counters, hashes, identifiers and state-transition metadata.
+"""
+from __future__ import annotations
+
+import gzip
+import hashlib
+import json
+import time
+from dataclasses import dataclass, asdict
+from typing import Any, Callable, Mapping
+
+SCHEMA = "sovereignty.waste-event.v1"
+
+def _canonical(value: Any) -> bytes:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+
+def _sha256(value: bytes) -> str:
+    return hashlib.sha256(value).hexdigest()
+
+def _nonnegative_int(name: str, value: int) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"{name} must be a non-negative integer")
+    return value
+
+@dataclass(frozen=True)
+class TokenUsage:
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cached_input_tokens: int = 0
+    reasoning_tokens: int = 0
+    discarded_tokens: int = 0
+    retained_tokens: int = 0
+    hydrated_tokens: int = 0
+    rehydrated_tokens: int = 0
+    generated_tokens: int = 0
+
+    def validated(self) -> "TokenUsage":
+        for name, value in asdict(self).items():
+            _nonnegative_int(name, value)
+        return self
+
+    @property
+    def shrink_density(self) -> float | None:
+        # D = discarded / generated. A zero denominator is UNREPORTED.
+        if self.generated_tokens == 0:
+            return None
+        return self.discarded_tokens / self.generated_tokens
+
+    @property
+    def retention_ratio(self) -> float | None:
+        total = self.retained_tokens + self.discarded_tokens
+        if total == 0:
+            return None
+        return self.retained_tokens / total
+
+    def metrics(self) -> dict[str, Any]:
+        self.validated()
+        density = self.shrink_density
+        retention = self.retention_ratio
+        return {
+            "input_tokens": self.input_tokens,
+            "output_tokens": self.output_tokens,
+            "cached_input_tokens": self.cached_input_tokens,
+            "reasoning_tokens": self.reasoning_tokens,
+            "discarded_tokens": self.discarded_tokens,
+            "retained_tokens": self.retained_tokens,
+            "hydrated_tokens": self.hydrated_tokens,
+            "rehydrated_tokens": self.rehydrated_tokens,
+            "generated_tokens": self.generated_tokens,
+            "shrink_density": density,
+            "shrink_density_status": "UNREPORTED" if density is None else "MEASURED",
+            "retention_ratio": retention,
+            "retention_ratio_status": "UNREPORTED" if retention is None else "MEASURED",
+        }
+
+class WasteManager:
+    def __init__(self, event_sink: Callable[[dict[str, Any]], None] | None = None,
+                 shrink_review_threshold: float = 0.35):
+        if not 0.0 <= shrink_review_threshold <= 1.0:
+            raise ValueError("shrink_review_threshold must be in [0, 1]")
+        self.event_sink = event_sink
+        self.shrink_review_threshold = shrink_review_threshold
+
+    def _emit(self, event: str, metadata: Mapping[str, Any]) -> dict[str, Any]:
+        record = {
+            "schema": SCHEMA,
+            "event": event,
+            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "metadata": dict(metadata),
+        }
+        forbidden = {"prompt", "completion", "response", "content", "plaintext", "summary", "api_key", "secret"}
+        if forbidden.intersection(record["metadata"]):
+            raise ValueError("SCAR metadata must be numeric-only or non-content identifiers")
+        if self.event_sink is not None:
+            self.event_sink(record)
+        return record
+
+    def record_usage(self, usage: TokenUsage, *, session_id: str, model_role: str) -> dict[str, Any]:
+        usage.validated()
+        metrics = usage.metrics()
+        density = metrics["shrink_density"]
+        if density is None:
+            loss_status = "UNREPORTED"
+        elif density >= self.shrink_review_threshold:
+            loss_status = "REVIEW_REQUIRED"
+        else:
+            loss_status = "WITHIN_POLICY"
+        return self._emit("TOKEN_ACCOUNTING", {
+            "session_id": session_id,
+            "model_role": model_role,
+            **metrics,
+            "loss_prevention": loss_status,
+        })
+
+    def dehydrate(self, state: Mapping[str, Any], *, session_id: str,
+                  sequence: int, epoch: int) -> dict[str, Any]:
+        """Create a compressed, integrity-bound local checkpoint.
+
+        The state remains local. Only checkpoint hash and counters are emitted.
+        """
+        _nonnegative_int("sequence", sequence)
+        _nonnegative_int("epoch", epoch)
+        if not session_id:
+            raise ValueError("session_id is required")
+        raw = _canonical(dict(state))
+        compressed = gzip.compress(raw, mtime=0)
+        checkpoint = {
+            "schema": "sovereignty.local-checkpoint.v1",
+            "session_id": session_id,
+            "sequence": sequence,
+            "epoch": epoch,
+            "encoding": "gzip+canonical-json",
+            "payload": compressed.hex(),
+            "payload_sha256": _sha256(compressed),
+            "state_sha256": _sha256(raw),
+            "raw_bytes": len(raw),
+            "compressed_bytes": len(compressed),
+        }
+        self._emit("STATE_DEHYDRATED", {
+            "session_id": session_id,
+            "sequence": sequence,
+            "epoch": epoch,
+            "raw_bytes": len(raw),
+            "compressed_bytes": len(compressed),
+            "payload_sha256": checkpoint["payload_sha256"],
+            "state_sha256": checkpoint["state_sha256"],
+            "state_location": "DEVICE_LOCAL",
+        })
+        return checkpoint
+
+    def rehydrate(self, checkpoint: Mapping[str, Any], *, expected_session_id: str,
+                  minimum_epoch: int = 0) -> dict[str, Any]:
+        """Verify and restore a local checkpoint; reject rollback or tampering."""
+        if checkpoint.get("schema") != "sovereignty.local-checkpoint.v1":
+            raise ValueError("unsupported checkpoint schema")
+        if checkpoint.get("session_id") != expected_session_id:
+            raise ValueError("checkpoint session mismatch")
+        sequence = _nonnegative_int("sequence", checkpoint.get("sequence"))
+        epoch = _nonnegative_int("epoch", checkpoint.get("epoch"))
+        if epoch < minimum_epoch:
+            raise ValueError("checkpoint epoch rollback detected")
+        compressed = bytes.fromhex(str(checkpoint.get("payload", "")))
+        if _sha256(compressed) != checkpoint.get("payload_sha256"):
+            raise ValueError("checkpoint payload hash mismatch")
+        raw = gzip.decompress(compressed)
+        if _sha256(raw) != checkpoint.get("state_sha256"):
+            raise ValueError("checkpoint state hash mismatch")
+        state = json.loads(raw.decode("utf-8"))
+        self._emit("STATE_REHYDRATED", {
+            "session_id": expected_session_id,
+            "sequence": sequence,
+            "epoch": epoch,
+            "raw_bytes": len(raw),
+            "compressed_bytes": len(compressed),
+            "payload_sha256": checkpoint["payload_sha256"],
+            "state_sha256": checkpoint["state_sha256"],
+            "state_location": "DEVICE_LOCAL",
+        })
+        return state
+
+    def hydrate_mid_session(self, current_state: Mapping[str, Any],
+                            incoming_checkpoint: Mapping[str, Any], *,
+                            session_id: str, current_sequence: int,
+                            current_epoch: int) -> dict[str, Any]:
+        """Apply a verified checkpoint only when its lineage advances.
+
+        A mismatch is quarantined: current state is returned unchanged.
+        The merge policy is replacement by a complete checkpoint, not a blind
+        dictionary merge that could revive stale keys.
+        """
+        try:
+            next_sequence = _nonnegative_int("sequence", incoming_checkpoint.get("sequence"))
+            next_epoch = _nonnegative_int("epoch", incoming_checkpoint.get("epoch"))
+            if incoming_checkpoint.get("session_id") != session_id:
+                raise ValueError("session mismatch")
+            if next_epoch < current_epoch or (next_epoch == current_epoch and next_sequence <= current_sequence):
+                raise ValueError("stale checkpoint")
+            restored = self.rehydrate(
+                incoming_checkpoint,
+                expected_session_id=session_id,
+                minimum_epoch=current_epoch,
+            )
+        except Exception as exc:
+            self._emit("MID_SESSION_HYDRATION_QUARANTINED", {
+                "session_id": session_id,
+                "current_sequence": current_sequence,
+                "current_epoch": current_epoch,
+                "reason_code": type(exc).__name__,
+            })
+            return {
+                "status": "QUARANTINED",
+                "state": dict(current_state),
+                "sequence": current_sequence,
+                "epoch": current_epoch,
+            }
+        self._emit("MID_SESSION_HYDRATED", {
+            "session_id": session_id,
+            "previous_sequence": current_sequence,
+            "sequence": next_sequence,
+            "previous_epoch": current_epoch,
+            "epoch": next_epoch,
+            "state_sha256": incoming_checkpoint["state_sha256"],
+        })
+        return {"status": "PASS", "state": restored, "sequence": next_sequence, "epoch": next_epoch}
