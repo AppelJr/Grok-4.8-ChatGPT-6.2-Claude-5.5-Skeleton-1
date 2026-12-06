@@ -413,6 +413,80 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
     body["manifest_sha256"] = hashlib.sha256(canonical).hexdigest()
     return body
 
+def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: str, *,
+                           accepted: bool = False, expected_version: str = "6.2") -> dict[str, Any]:
+    """Apply a verified release manifest to an in-memory registry after GateOne acceptance."""
+    if not accepted:
+        return {"status": "AWAITING_GATEONE_ACCEPTANCE", "applied": False}
+    if not manifest_path:
+        raise ValueError("SOVEREIGN_MODEL_MANIFEST path is required")
+    document = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+    manifest = document.get("release_candidate", document)
+    if not isinstance(manifest, dict):
+        raise ValueError("release candidate manifest is malformed")
+    digest = manifest.get("manifest_sha256")
+    unsigned = {key: value for key, value in manifest.items() if key != "manifest_sha256"}
+    expected_digest = hashlib.sha256(
+        json.dumps(unsigned, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    if not digest or digest != expected_digest:
+        raise ValueError("release manifest hash verification failed")
+    if manifest.get("release_version") != expected_version:
+        raise ValueError("release manifest version mismatch")
+    if manifest.get("promotion") == "BLOCKED" or manifest.get("blockers"):
+        raise ValueError("blocked release manifest cannot be applied")
+
+    roles = manifest.get("roles", {})
+    role_targets = {
+        "luna": "GPT-6-Luna",
+        "terra": "GPT-6.1-Terra",
+        "sol": "GPT-6.2-Sol",
+        "astra": "GPT-6.2-Astra",
+        "cyber_primary": "GPT-6-Cyber",
+        "cyber_compat": "GPT-5.6-Cyber",
+        "claude_cyber": "Claude-Mythos-5.2",
+        "xai_primary": "Grok-4.7",
+    }
+    applied: list[str] = []
+    disabled: list[str] = []
+    for role, value in roles.items():
+        if role == "claude_reasoning":
+            model_id = value.get("api_model_id")
+            target = "Claude-Mythos-5.2" if model_id and "mythos" in model_id else "Claude-Fable-5.2"
+        elif role == "claude_review":
+            model_id = value.get("api_model_id")
+            target = "Claude-Sonnet-5.5" if model_id and "sonnet" in model_id else "Claude-Opus-5.5"
+        else:
+            target = role_targets.get(role)
+        if not target or target not in registry:
+            continue
+        model_id = value.get("api_model_id")
+        if not model_id or value.get("status", "").startswith("UNRESOLVED"):
+            if role in {"cyber_compat", "claude_cyber", "xai_primary"}:
+                registry[target]["enabled"] = False
+                registry[target]["execution_status"] = "not_available_in_verified_catalog"
+                disabled.append(target)
+                continue
+            raise ValueError(f"required role {role} is unresolved")
+        if value.get("lifecycle") != "active":
+            raise ValueError(f"role {role} is not confirmed active")
+        entry = registry[target]
+        entry["api_model_id"] = model_id
+        entry["context_window_tokens"] = value.get("context_window_tokens")
+        entry["max_input_tokens"] = value.get("max_input_tokens")
+        entry["max_output_tokens"] = value.get("max_output_tokens")
+        entry["enabled"] = True
+        entry["execution_status"] = "catalog_verified_adapter_still_required"
+        entry["catalog_manifest_sha256"] = digest
+        applied.append(target)
+    return {
+        "status": "APPLIED_IN_MEMORY",
+        "applied": sorted(set(applied)),
+        "disabled_optional": sorted(set(disabled)),
+        "manifest_sha256": digest,
+        "release_version": expected_version,
+    }
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release-version", default="6.2")
