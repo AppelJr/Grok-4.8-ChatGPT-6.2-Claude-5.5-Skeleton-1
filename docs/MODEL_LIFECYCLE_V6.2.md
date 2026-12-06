@@ -63,6 +63,8 @@ To load a generated manifest into the router, set the local manifest path. The r
 
 The final variable is required only if Fable 5.2 or Mythos 5.2 should be enabled. Without it, those two models remain disabled and the medical route falls back to Opus 5.5. The accepted manifest is hash-verified and applied to the in-memory registry only. The transition is written to the local evidence sink. A blocked manifest, hash mismatch, version mismatch, unresolved required role, or non-active model fails closed.
 
+Important authorization boundary: SOVEREIGN_MODEL_MANIFEST_ACCEPTED=1 is an explicit local owner-acceptance flag. It is not a signed GateOne authorization receipt, and this code path does not independently verify a GateOne signature or PQC attestation. Bind the flag to the real GateOne verifier before treating this as production authorization.
+
 ## Anthropic documented model metadata
 
 | Model | API model ID | Context window | Max output | Input / output price per MTok | Lifecycle note |
