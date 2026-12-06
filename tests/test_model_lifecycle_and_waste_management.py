@@ -1,5 +1,6 @@
 import copy
 import unittest
+from tempfile import TemporaryDirectory
 
 from Models.model_lifecycle import build_release_candidate
 from Models.waste_management import TokenUsage, WasteManager
@@ -162,6 +163,19 @@ class WasteManagementTests(unittest.TestCase):
         self.assertEqual(restored, state)
         self.assertEqual(events[0]["event"], "STATE_DEHYDRATED")
         self.assertEqual(events[1]["event"], "STATE_REHYDRATED")
+
+    def test_checkpoint_is_atomically_saved_and_loaded_locally(self):
+        manager = WasteManager()
+        checkpoint = manager.dehydrate({"n": 42}, session_id="s-local", sequence=3, epoch=2)
+        with TemporaryDirectory() as directory:
+            path = directory + "/checkpoint.json"
+            digest = manager.save_checkpoint(path, checkpoint)
+            loaded = manager.load_checkpoint(path)
+            self.assertEqual(len(digest), 64)
+            self.assertEqual(
+                manager.rehydrate(loaded, expected_session_id="s-local", minimum_epoch=2),
+                {"n": 42},
+            )
 
     def test_tamper_is_rejected(self):
         manager = WasteManager()
