@@ -39,14 +39,14 @@ DOCS = {
 
 # Stable Sovereignty roles; provider model IDs are deliberately separate.
 ROLE_BINDINGS = {
-    "luna": {"provider": "openai", "preferred_ids": ["gpt-6-luna"], "purpose": "efficient_high_volume"},
-    "terra": {"provider": "openai", "preferred_ids": ["gpt-6.1-terra"], "purpose": "visual_reasoning_and_computer_use"},
-    "sol": {"provider": "openai", "preferred_ids": ["gpt-6.2-sol"], "purpose": "general_reasoning_and_agents"},
-    "astra": {"provider": "openai", "preferred_ids": ["gpt-6.2-astra"], "purpose": "highest_reasoning_and_coding"},
-    "cyber_primary": {"provider": "openai", "preferred_ids": ["gpt-6-cyber"], "purpose": "authorized_defensive_security"},
-    "cyber_compat": {"provider": "openai", "preferred_ids": ["gpt-5.6-cyber"], "purpose": "authorized_defensive_security_compatibility"},
-    "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "purpose": "long_horizon_reasoning"},
-    "claude_review": {"provider": "anthropic", "preferred_ids": ["claude-opus-5-5", "claude-sonnet-5-5"], "purpose": "review_and_coding"},
+    "luna": {"provider": "openai", "preferred_ids": ["gpt-6-luna"], "purpose": "efficient_high_volume", "required": True},
+    "terra": {"provider": "openai", "preferred_ids": ["gpt-6.1-terra"], "purpose": "visual_reasoning_and_computer_use", "required": True},
+    "sol": {"provider": "openai", "preferred_ids": ["gpt-6.2-sol"], "purpose": "general_reasoning_and_agents", "required": True},
+    "astra": {"provider": "openai", "preferred_ids": ["gpt-6.2-astra"], "purpose": "highest_reasoning_and_coding", "required": True},
+    "cyber_primary": {"provider": "openai", "preferred_ids": ["gpt-6-cyber"], "purpose": "authorized_defensive_security", "required": True},
+    "cyber_compat": {"provider": "openai", "preferred_ids": ["gpt-5.6-cyber"], "purpose": "authorized_defensive_security_compatibility", "required": False},
+    "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "purpose": "long_horizon_reasoning", "required": True},
+    "claude_review": {"provider": "anthropic", "preferred_ids": ["claude-opus-5-5", "claude-sonnet-5-5"], "purpose": "review_and_coding", "required": True},
 }
 
 # Explicit provider-documented replacement relationships only.
@@ -59,7 +59,6 @@ DOCUMENTED_REPLACEMENTS = {
         "o3-pro": "gpt-6.2-sol",
         "gpt-5.4-nano": "gpt-6-luna",
         "gpt-5.1": "gpt-6.2-sol",
-        "gpt-5.6-cyber": "gpt-6-cyber",
     },
     "anthropic": {
         "claude-opus-4-5-20251101": "claude-opus-5-5",
@@ -106,6 +105,8 @@ def _openai_catalog() -> list[dict[str, Any]]:
         if shutdown_date:
             try:
                 shutdown = datetime.fromisoformat(str(shutdown_date).replace("Z", "+00:00"))
+                if shutdown.tzinfo is None:
+                    shutdown = shutdown.replace(tzinfo=timezone.utc)
                 lifecycle = "retired" if shutdown <= datetime.now(timezone.utc) else "deprecated"
             except ValueError:
                 lifecycle = "unknown"
@@ -158,6 +159,7 @@ def _anthropic_catalog() -> list[dict[str, Any]]:
                 "max_input_tokens": item.get("max_input_tokens"),
                 "max_output_tokens": item.get("max_tokens"),
                 "parameter_count": None,
+                "parameter_count_status": "NOT_PUBLISHED",
                 "modalities": item.get("capabilities"),
                 "pricing": None,
                 "replacement_id": DOCUMENTED_REPLACEMENTS["anthropic"].get(model_id),
@@ -198,6 +200,7 @@ def _xai_catalog() -> list[dict[str, Any]]:
             "max_input_tokens": detail.get("max_input_tokens") or detail.get("context_length"),
             "max_output_tokens": detail.get("max_output_tokens") or detail.get("max_completion_tokens"),
             "parameter_count": None,
+            "parameter_count_status": "NOT_PUBLISHED",
             "modalities": detail.get("modalities"),
             "pricing": item.get("pricing") or detail.get("pricing"),
             "fingerprint": detail.get("fingerprint"),
@@ -313,8 +316,12 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
                 "documentation": selected.get("documentation"),
             }
         else:
-            blockers.append(f"{role}: preferred model not confirmed active in provider catalog")
-            roles[role] = {"provider": provider, "api_model_id": None, "status": "UNRESOLVED"}
+            message = f"{role}: preferred model not confirmed active in provider catalog"
+            if binding.get("required", True):
+                blockers.append(message)
+                roles[role] = {"provider": provider, "api_model_id": None, "status": "UNRESOLVED"}
+            else:
+                roles[role] = {"provider": provider, "api_model_id": None, "status": "UNRESOLVED_OPTIONAL", "warning": message}
     body = {
         "schema": "sovereignty.release-model-manifest.v1",
         "release_version": release_version,
