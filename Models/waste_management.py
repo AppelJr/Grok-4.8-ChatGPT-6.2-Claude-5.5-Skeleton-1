@@ -150,9 +150,15 @@ class WasteManager:
             })
         input_details = usage.get("input_tokens_details") or usage.get("prompt_tokens_details") or {}
         output_details = usage.get("output_tokens_details") or usage.get("completion_tokens_details") or {}
-        cached = usage.get("cache_read_input_tokens", input_details.get("cached_tokens", 0))
+        if not isinstance(input_details, Mapping):
+            input_details = {}
+        if not isinstance(output_details, Mapping):
+            output_details = {}
+        cached = usage.get("cache_read_input_tokens")
+        if cached is None:
+            cached = input_details.get("cached_tokens", 0)
         reasoning = output_details.get("reasoning_tokens", 0)
-        if not isinstance(cached, int) or not isinstance(reasoning, int):
+        if not isinstance(cached, int) or isinstance(cached, bool) or not isinstance(reasoning, int) or isinstance(reasoning, bool):
             raise ValueError("provider usage detail counters must be integers")
         return self.record_usage(
             TokenUsage(
