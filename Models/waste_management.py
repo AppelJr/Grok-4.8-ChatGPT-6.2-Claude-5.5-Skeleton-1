@@ -302,7 +302,11 @@ class WasteManager:
         return checkpoint
 
     def approve_checkpoint(self, checkpoint: Mapping[str, Any], *, accepted: bool = False) -> dict[str, Any]:
-        """Clear a shrink review only after explicit caller/GateOne acceptance."""
+        """Clear a shrink review after explicit caller acceptance.
+
+        The boolean is not a signed GateOne receipt; an outer authorization
+        verifier must enforce the caller's authority before invoking this.
+        """
         if not accepted:
             raise PermissionError("explicit loss-review acceptance is required")
         if checkpoint.get("schema") != "sovereignty.local-checkpoint.v1":
