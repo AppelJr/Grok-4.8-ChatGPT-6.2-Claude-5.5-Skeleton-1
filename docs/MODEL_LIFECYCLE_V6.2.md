@@ -53,6 +53,13 @@ Run from repository root:
 
 The command exits non-zero if any required role is unresolved. Missing credentials, unavailable APIs, stale catalogs, and unknown lifecycle states are explicit blockers, not passes.
 
+To load a generated manifest into the router, set the local manifest path. The router will not apply it until GateOne acceptance is explicitly supplied:
+
+    SOVEREIGN_MODEL_MANIFEST=release/model-catalog-v6.2.json
+    SOVEREIGN_MODEL_MANIFEST_ACCEPTED=1
+
+The accepted manifest is hash-verified and applied to the in-memory registry only. The transition is written to the local evidence sink. A blocked manifest, hash mismatch, version mismatch, unresolved required role, or non-active model fails closed.
+
 ## Cyber and security model lanes
 
 - GPT-6 Cyber: primary specialized defensive security lane; Daybreak Red access is required.
