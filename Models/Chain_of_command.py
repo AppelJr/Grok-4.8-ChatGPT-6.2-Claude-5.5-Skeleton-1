@@ -271,6 +271,15 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "role": "daily_council_router",
         "enabled": True,
     },
+
+    "local-heavy-judge": {
+        "provider": "local_policy",
+        "api_model_id": None,
+        "policy": "deterministic local final quality gate; not a hosted model",
+        "role": "local_deterministic_judge",
+        "enabled": True,
+        "execution_status": "local_policy_logic",
+    },
 }
 
 
@@ -390,9 +399,10 @@ ROUTING_POLICY: Dict[str, Any] = {
         "medium_risk": {
             "prefer": "balanced",
             "models": [
-                "SuperGrok-4.7",
+                "Grok-4.7",
+                "GPT-6-Luna",
                 "GPT-6.1-Terra",
-                "GPT-5.7-Codex-Cyber",
+                "GPT-6.2-Sol",
                 "Claude-Sonnet-5.5",
                 "Claude-Opus-5.5",
             ],
@@ -405,8 +415,9 @@ ROUTING_POLICY: Dict[str, Any] = {
                 "Claude-Mythos-5.1",
                 "Claude-Opus-5.5",
                 "GPT-6.2-Astra",
-                "GPT-DayBreak-Red-latest",
-                "GPT-5.7-Codex-Cyber",
+                "GPT-6-Cyber",
+                "GPT-5.6-Cyber",
+                "Claude-Mythos-5.2",
             ],
             "force_heavy_judge": True,
         },
@@ -563,7 +574,7 @@ class HeavyJudge:
 
     def __init__(
         self,
-        model_name: str = "SuperGrok-5.7-hybrid",
+        model_name: str = "local-heavy-judge",
         repmhl: Optional[Any] = None,
     ):
         self.model = model_name
@@ -1017,7 +1028,7 @@ class ChainOfCommandRouter:
                 )
             )
         ):
-            return "GPT-DayBreak-Red-latest"
+            return "GPT-6-Cyber"
 
         # Code / implementation lane.
         if (
@@ -1030,18 +1041,18 @@ class ChainOfCommandRouter:
             or "repository" in request_lower
             or "github" in request_lower
         ):
-            return "GPT-5.7-Codex-Cyber"
+            return "GPT-6.2-Sol"
 
         # Medical lane.
         if context == "medical":
-            return "Claude-Fable-5.1"
+            return "Claude-Fable-5.2"
 
         # Legal / financial high-sensitivity lane.
         if context in {
             "legal",
             "financial",
         }:
-            return "gpt-6.1-Astra"
+            return "GPT-6.2-Astra"
 
         # High-risk escalation.
         if risk_score >= 0.90:
