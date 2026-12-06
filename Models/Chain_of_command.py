@@ -104,50 +104,99 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
     # OpenAI
     # ------------------------------------------------------------------------
 
+    "GPT-6-Luna": {
+        "provider": "openai",
+        "api_model_id": "gpt-6-luna",
+        "policy": "strict daily use; efficient high-volume workloads",
+        "role": "luna_cost_sensitive_high_volume",
+        "model_role": "luna",
+        "enabled": True,
+        "modalities": ["text", "image"],
+        "execution_status": "adapter_unbound",
+        "documentation": "https://developers.openai.com/api/docs/models",
+    },
+
     "GPT-6.1-Terra": {
         "provider": "openai",
-        "policy": "strict daily use",
-        "role": "preferred_openai_text_and_voice",
+        "api_model_id": "gpt-6.1-terra",
+        "policy": "strict daily use; visual reasoning and computer use",
+        "role": "terra_visual_reasoning_and_computer_use",
+        "model_role": "terra",
         "enabled": True,
-        "modalities": ["text", "voice"],
+        "modalities": ["text", "image"],
         "execution_status": "adapter_unbound",
+        "documentation": "https://developers.openai.com/api/docs/models",
     },
 
-    # Compatibility alias only; new routing selects GPT-6.1-Terra.
-    "GPT-6-Terra": {
+    "GPT-6.2-Sol": {
         "provider": "openai",
-        "policy": "compatibility alias",
-        "role": "deprecated_alias",
-        "enabled": False,
-        "alias_for": "GPT-6.1-Terra",
-    },
-
-    "GPT-6.1-Sol": {
-        "provider": "openai",
-        "policy": "strict daily use",
-        "role": "difficult_tasks",
+        "api_model_id": "gpt-6.2-sol",
+        "policy": "strict daily use; general reasoning and agent workloads",
+        "role": "sol_general_reasoning",
+        "model_role": "sol",
         "enabled": True,
+        "modalities": ["text", "image"],
+        "execution_status": "adapter_unbound",
+        "documentation": "https://developers.openai.com/api/docs/models",
     },
 
-    "gpt-6.1-Astra": {
+    "GPT-6.2-Astra": {
         "provider": "openai",
-        "policy": "strict daily use",
-        "role": "highest_reasoning_escalation",
+        "api_model_id": "gpt-6.2-astra",
+        "policy": "strict highest-reasoning escalation",
+        "role": "astra_highest_reasoning",
+        "model_role": "astra",
         "enabled": True,
+        "modalities": ["text", "image"],
+        "execution_status": "adapter_unbound",
+        "documentation": "https://developers.openai.com/api/docs/models",
     },
 
+    "GPT-6-Cyber": {
+        "provider": "openai",
+        "api_model_id": "gpt-6-cyber",
+        "policy": "authorized defensive cybersecurity only",
+        "role": "cyber_primary",
+        "model_role": "cyber_primary",
+        "access_tier": "Daybreak Red approval required",
+        "enabled": True,
+        "modalities": ["text", "image"],
+        "execution_status": "adapter_unbound",
+        "documentation": "https://developers.openai.com/api/docs/models/gpt-6-cyber",
+    },
+
+    "GPT-5.6-Cyber": {
+        "provider": "openai",
+        "api_model_id": "gpt-5.6-cyber",
+        "policy": "authorized defensive cybersecurity only",
+        "role": "cyber_compatibility",
+        "model_role": "cyber_compat",
+        "access_tier": "Daybreak Red approval required",
+        "enabled": True,
+        "modalities": ["text", "image"],
+        "execution_status": "adapter_unbound",
+        "documentation": "https://developers.openai.com/api/docs/models/gpt-5.6-cyber",
+    },
+
+    # Daybreak Red is an access program, not a model identifier.
     "GPT-DayBreak-Red-latest": {
         "provider": "openai",
-        "policy": "strict security",
-        "role": "continuous_security",
+        "api_model_id": "gpt-6-cyber",
+        "policy": "Daybreak Red access-gated defensive security lane",
+        "role": "security_access_alias",
+        "alias_for": "GPT-6-Cyber",
+        "access_tier": "Daybreak Red approval required",
         "enabled": True,
     },
 
+    # Retained for old Shortcut payloads; not a provider API identifier.
     "GPT-5.7-Codex-Cyber": {
         "provider": "openai",
-        "policy": "strict code syntax diff linting",
-        "role": "security_code_backup",
-        "enabled": True,
+        "api_model_id": None,
+        "policy": "legacy internal route alias",
+        "role": "deprecated_compatibility_alias",
+        "alias_for": "GPT-6-Cyber",
+        "enabled": False,
     },
 
     # ------------------------------------------------------------------------
@@ -178,30 +227,38 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
 
     "Claude-Sonnet-5.5": {
         "provider": "anthropic",
+        "api_model_id": "claude-sonnet-5-5",
         "policy": "review and building dashboards",
         "role": "main_review",
         "enabled": True,
+        "documentation": "https://platform.claude.com/docs/en/models/overview",
     },
 
     "Claude-Opus-5.5": {
         "provider": "anthropic",
-        "policy": "strict review medical escalation",
+        "api_model_id": "claude-opus-5-5",
+        "policy": "strict review and coding escalation",
         "role": "review_medical_escalation",
         "enabled": True,
+        "documentation": "https://platform.claude.com/docs/en/models/overview",
     },
 
-    "Claude-Fable-5.1": {
+    "Claude-Fable-5.2": {
         "provider": "anthropic",
-        "policy": "strict medical",
+        "api_model_id": "claude-fable-5-2",
+        "policy": "strict medical and long-horizon reasoning",
         "role": "medical",
         "enabled": True,
+        "documentation": "https://platform.claude.com/docs/en/models/overview",
     },
 
-    "Claude-Mythos-5.1": {
+    "Claude-Mythos-5.2": {
         "provider": "anthropic",
-        "policy": "strict production live tasks",
-        "role": "medical_production",
+        "api_model_id": "claude-mythos-5-2",
+        "policy": "strict security and high-assurance review",
+        "role": "security_review",
         "enabled": True,
+        "documentation": "https://platform.claude.com/docs/en/models/overview",
     },
 
     # ------------------------------------------------------------------------
@@ -234,7 +291,7 @@ ROUTING_POLICY: Dict[str, Any] = {
         "primary_model": "SuperGrok-4.8",
         "fallback_model": "Grok-4.7",
         "openai_model": "GPT-6.1-Terra",
-        "heavy_judge": "SuperGrok-5.7-hybrid",
+        "heavy_judge": "local-heavy-judge",
         "use_judge": True,
     },
 
@@ -347,7 +404,7 @@ ROUTING_POLICY: Dict[str, Any] = {
                 "Claude-Fable-5.1",
                 "Claude-Mythos-5.1",
                 "Claude-Opus-5.5",
-                "gpt-6.1-Astra",
+                "GPT-6.2-Astra",
                 "GPT-DayBreak-Red-latest",
                 "GPT-5.7-Codex-Cyber",
             ],
@@ -939,8 +996,8 @@ class ChainOfCommandRouter:
 
         if modality not in {"text", "voice"}:
             raise ValueError("modality must be 'text' or 'voice'")
-        if provider_preference not in {"default", "openai", "xai"}:
-            raise ValueError("provider_preference must be 'default', 'openai', or 'xai'")
+        if provider_preference not in {"default", "openai", "xai", "luna", "terra"}:
+            raise ValueError("provider_preference must be default, openai, xai, luna, or terra")
 
         request_lower = request.lower()
 
@@ -990,20 +1047,26 @@ class ChainOfCommandRouter:
         if risk_score >= 0.90:
             return "gpt-6.1-Astra"
 
-        # Medium-risk reasoning.
+        # High-risk escalation.
+        if risk_score >= 0.90:
+            return "GPT-6.2-Astra"
+
+        # Medium-risk reasoning uses Terra.
         if risk_score >= 0.60:
             return "GPT-6.1-Terra"
 
-        # Explicit OpenAI lane: Terra is selected for both text and voice.
-        # This is routing metadata; a real authorized provider adapter is
-        # still required before execution can be reported as successful.
-        if provider_preference == "openai":
+        # Stable Sovereignty roles resolve to provider IDs in the registry.
+        if provider_preference in {"openai", "terra"}:
             return "GPT-6.1-Terra"
-
+        if provider_preference == "luna":
+            return "GPT-6-Luna"
         if provider_preference == "xai":
             return "SuperGrok-4.8"
 
-        # Main daily model.
+        # Efficient high-volume requests use Luna.
+        if any(term in request_lower for term in ("high volume", "classification", "extract", "low cost")):
+            return "GPT-6-Luna"
+
         return "SuperGrok-4.8"
 
     # ------------------------------------------------------------------------
@@ -1028,17 +1091,18 @@ class ChainOfCommandRouter:
         # Grok adversarial lane.
         add("SuperGrok-4.8")
 
-        # GPT reasoning/code lane.
+        # GPT reasoning and cyber-security lanes.
+        add("GPT-6-Luna")
+        add("GPT-6.1-Terra")
         if context == "security":
-            add("GPT-DayBreak-Red-latest")
-            add("GPT-5.7-Codex-Cyber")
-        else:
-            add("GPT-6.1-Terra")
+            add("GPT-6-Cyber")
+            add("GPT-5.6-Cyber")
+            add("GPT-6.2-Astra")
 
         # Claude lane.
         if context == "medical":
-            add("Claude-Fable-5.1")
-            add("Claude-Mythos-5.1")
+            add("Claude-Fable-5.2")
+            add("Claude-Mythos-5.2")
             add("Claude-Opus-5.5")
         else:
             add("Claude-Sonnet-5.5")
@@ -1332,7 +1396,7 @@ def main() -> int:
     )
 
     judge = HeavyJudge(
-        model_name="SuperGrok-5.7-hybrid",
+        model_name="local-heavy-judge",
         repmhl=evidence,
     )
 
