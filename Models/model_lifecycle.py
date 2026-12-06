@@ -48,6 +48,7 @@ ROLE_BINDINGS = {
     "cyber_compat": {"provider": "openai", "preferred_ids": ["gpt-5.6-cyber"], "family_patterns": [], "purpose": "authorized_defensive_security_compatibility", "required": False},
     "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "family_patterns": [r"^claude-fable-[0-9.]+$", r"^claude-mythos-[0-9.]+$"], "purpose": "long_horizon_reasoning", "required": True},
     "claude_review": {"provider": "anthropic", "preferred_ids": ["claude-opus-5-5", "claude-sonnet-5-5"], "family_patterns": [r"^claude-opus-[0-9.]+$", r"^claude-sonnet-[0-9.]+$"], "purpose": "review_and_coding", "required": True},
+    "claude_cyber": {"provider": "anthropic", "preferred_ids": ["claude-mythos-5-2"], "family_patterns": [r"^claude-mythos-[0-9.]+$"], "purpose": "verified_defensive_security", "required": False},
     "xai_primary": {"provider": "xai", "preferred_ids": ["grok-4.8"], "family_patterns": [r"^grok-[0-9]+(?:\.[0-9]+)?$"], "purpose": "xai_daily_reasoning", "required": False},
 }
 
