@@ -121,7 +121,7 @@ What it does:
 - local deploy via `docker compose`
 - archives compliance exports + Merkle digests into `.local-cicd-exports/`
 - prunes old archive snapshots (default keep: 10)
-- pushes the checked-out branch to `Appel420/Sovereignty-AI-Studio` through the configured mirror remote (or `TARGET_BRANCH` when set)
+- pushes the checked-out branch to `https://github.com/AppelJr/Grok-4.8-ChatGPT-6.1-Claude-5.5-Skeleton/tree/main` through the configured mirror remote (or `TARGET_BRANCH` when set)
 
 The script fails fast with clear errors if deploy, export, or push steps fail.
 
