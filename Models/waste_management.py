@@ -90,10 +90,22 @@ class WasteManager:
         self.shrink_review_threshold = shrink_review_threshold
 
     def _emit(self, event: str, metadata: Mapping[str, Any]) -> dict[str, Any]:
+        timestamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         record = {
             "schema": SCHEMA,
             "event": event,
-            "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "who": "WasteManager",
+            "what": event,
+            "when": timestamp,
+            "where": "local_device",
+            "why": "token waste accounting, loss prevention, and local state integrity",
+            "how": "numeric-only accounting and SHA256 checkpoint integrity",
+            "authorization": "local caller scope; no provider authority granted",
+            "memory_loaded": event in {"STATE_REHYDRATED", "MID_SESSION_HYDRATED"},
+            "network_accessed": False,
+            "files_changed": event == "CHECKPOINT_PERSISTED",
+            "result": event,
+            "timestamp": timestamp,
             "metadata": dict(metadata),
         }
         forbidden = {"prompt", "completion", "response", "content", "plaintext", "summary", "api_key", "secret"}
@@ -104,6 +116,8 @@ class WasteManager:
         return record
 
     def record_usage(self, usage: TokenUsage, *, session_id: str, model_role: str) -> dict[str, Any]:
+        if not session_id or not model_role:
+            raise ValueError("session_id and model_role are required for token accounting")
         usage.validated()
         metrics = usage.metrics()
         density = metrics["shrink_density"]
@@ -127,6 +141,11 @@ class WasteManager:
                               hydrated_tokens: int = 0,
                               rehydrated_tokens: int = 0) -> dict[str, Any]:
         """Record only provider-supplied usage counters; never inspect content."""
+        if not session_id or not model_role:
+            return self._emit("TOKEN_ACCOUNTING_UNREPORTED", {
+                "reason_code": "SESSION_OR_MODEL_ROLE_MISSING",
+                "loss_prevention": "UNREPORTED",
+            })
         usage = provider_payload.get("usage")
         if not isinstance(usage, Mapping):
             return self._emit("TOKEN_ACCOUNTING_UNREPORTED", {
@@ -305,6 +324,8 @@ class WasteManager:
         dictionary merge that could revive stale keys.
         """
         try:
+            _nonnegative_int("current_sequence", current_sequence)
+            _nonnegative_int("current_epoch", current_epoch)
             next_sequence = _nonnegative_int("sequence", incoming_checkpoint.get("sequence"))
             next_epoch = _nonnegative_int("epoch", incoming_checkpoint.get("epoch"))
             if incoming_checkpoint.get("session_id") != session_id:
