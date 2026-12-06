@@ -36,6 +36,8 @@ GPT-6 Cyber requires Daybreak Red access and approval. GPT-5.6 Cyber is also a D
 
 The model parameter count / trained weight count is not published in the cited provider model specifications. It must remain null / NOT_PUBLISHED. Never infer parameter counts from model names, token limits, pricing, or benchmark scores.
 
+Anthropic data-retention constraint: Claude Fable 5.2 and Claude Mythos 5.2 require 30-day data retention and are unavailable under legacy zero-data-retention terms unless Anthropic expressly authorizes the organization. The model registry records this requirement; GateOne policy must confirm the applicable data-handling approval before either model receives private session content.
+
 ## Dynamic release process
 
 1. Query each configured provider catalog using its documented API.
