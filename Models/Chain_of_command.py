@@ -85,18 +85,22 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "provider": "xai",
         "policy": "strict daily use",
         "role": "main_daily",
+        "model_kind": "existing_shortcut_subscription_alias",
+        "api_model_id": None,
         "enabled": True,
         "modalities": ["text"],
-        "execution_status": "adapter_unbound",
+        "execution_status": "shortcut_handoff_required",
     },
 
     "Grok-4.8": {
         "provider": "xai",
         "policy": "strict fallback",
         "role": "fallback_candidate",
-        "enabled": True,
+        "model_kind": "legacy_shortcut_alias",
+        "api_model_id": None,
+        "enabled": False,
         "modalities": ["text"],
-        "execution_status": "adapter_unbound",
+        "execution_status": "provider_api_id_unverified",
     },
 
     "Grok-4.7": {
