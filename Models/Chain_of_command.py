@@ -58,6 +58,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -887,6 +888,20 @@ class ChainOfCommandRouter:
         self.registry = registry or MODEL_REGISTRY
         self.policy = policy or ROUTING_POLICY
         self.judge = judge or HeavyJudge()
+        self.model_manifest_status: Dict[str, Any] = {"status": "NOT_CONFIGURED", "applied": False}
+        manifest_path = os.getenv("SOVEREIGN_MODEL_MANIFEST", "").strip()
+        if manifest_path:
+            accepted = os.getenv("SOVEREIGN_MODEL_MANIFEST_ACCEPTED", "").strip() == "1"
+            try:
+                from .model_lifecycle import apply_release_manifest
+            except ImportError:
+                from model_lifecycle import apply_release_manifest
+            self.model_manifest_status = apply_release_manifest(
+                self.registry,
+                manifest_path,
+                accepted=accepted,
+                expected_version="6.2",
+            )
 
     # ------------------------------------------------------------------------
     # CONTEXT CLASSIFICATION
@@ -1534,6 +1549,18 @@ def main() -> int:
             },
 
             "execution": execution_status,
+
+            "model_manifest": router.model_manifest_status,
+
+            "waste_management": {
+                "status": "UNREPORTED",
+                "reason": "No provider usage counters were returned by the current execution adapter.",
+                "metrics": [
+                    "input_tokens", "output_tokens", "cached_input_tokens",
+                    "reasoning_tokens", "generated_tokens", "discarded_tokens",
+                    "retained_tokens", "shrink_density", "hydrated_tokens", "rehydrated_tokens"
+                ],
+            },
 
             "heavy_judge": {
                 "model": judge_result["judge_model"],
