@@ -23,16 +23,16 @@ API keys are read from OPENAI_API_KEY, ANTHROPIC_API_KEY, and XAI_API_KEY. They 
 
 The documented API IDs are not all numbered 6.2. Release version 6.2 is the Sovereignty package version; it must not rewrite provider model IDs.
 
-| Sovereignty role | Provider API ID | Context window | Max input | Max output | Input / output price per MTok |
+| Sovereignty role | Provider API ID | Context window | Max input | Max output | Input / cached input / output price per MTok |
 |---|---|---:|---:|---:|---:|
-| Luna | gpt-6-luna | 1.05M | Not separately published | 128K | $0.10 / $0.50 |
-| Terra | gpt-6.1-terra | 1.05M | Not separately published | 128K | $1 / $5 |
-| Sol | gpt-6.2-sol | 1.05M | 922K | 128K | $2 / $10 |
-| Astra | gpt-6.2-astra | 1.05M | 922K | 128K | $8 / $40 |
-| Cyber primary | gpt-6-cyber | 1.05M | Not separately published | 128K | $20 / $100 |
-| Cyber compatibility | gpt-5.6-cyber | 400K | Not separately published | 128K | $12.50 / $75 |
+| Luna | gpt-6-luna | 1.05M | Not separately published | 128K | $0.10 / $0.01 / $0.50 |
+| Terra | gpt-6.1-terra | 1.05M | Not separately published | 128K | $1 / $0.05 / $5 |
+| Sol | gpt-6.2-sol | 1.05M | 922K | 128K | $2 / $0.10 / $10 |
+| Astra | gpt-6.2-astra | 1.05M | 922K | 128K | $8 / $0.40 / $40 |
+| Cyber primary | gpt-6-cyber | 1.05M | Not separately published | 128K | $20 / $2 / $100 |
+| Cyber compatibility | gpt-5.6-cyber | 400K | Not separately published | 128K | $12.50 / $1.25 / $75 |
 
-GPT-6 Cyber requires Daybreak Red access and approval. Its documentation also states that Privacy Standard Program approval is required for Zero Data Retention. GPT-5.6 Cyber is also available only to Daybreak Red customers. The separate legacy API alias gpt-daybreak-red-latest is deprecated and is disabled in the registry. The Daybreak Red program is an access boundary, not a current model ID.
+GPT-6 Cyber requires Daybreak Red access and approval. Its documentation also states that Privacy Standard Program approval is required for Zero Data Retention. GPT-5.6 Cyber is also available only to Daybreak Red customers. For GPT-6 Cyber requests above 272K input tokens, the documented tier is $40 input / $4 cached input / $150 output per MTok; cache writes are $25 per MTok (30-minute) or $50 (12-hour) at standard context, and double in the long-context tier. The separate legacy API alias gpt-daybreak-red-latest is deprecated and is disabled in the registry. The Daybreak Red program is an access boundary, not a current model ID.
 
 The model parameter count / trained weight count is not published in the cited provider model specifications. It must remain null / NOT_PUBLISHED. Never infer parameter counts from model names, token limits, pricing, or benchmark scores.
 
