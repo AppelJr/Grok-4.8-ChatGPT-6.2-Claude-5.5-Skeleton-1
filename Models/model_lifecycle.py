@@ -141,6 +141,14 @@ def _openai_catalog() -> list[dict[str, Any]]:
         })
     return output
 
+ANTHROPIC_DOC_SPECS = {
+    "claude-fable-5-2": {"input_price_per_million": 8.00, "output_price_per_million": 40.00, "cached_input_price_per_million": 0.20},
+    "claude-mythos-5-2": {"input_price_per_million": 8.00, "output_price_per_million": 40.00, "cached_input_price_per_million": 0.20},
+    "claude-opus-5-5": {"input_price_per_million": 4.00, "output_price_per_million": 20.00, "cached_input_price_per_million": 0.40},
+    "claude-sonnet-5-5": {"input_price_per_million": 2.00, "output_price_per_million": 10.00, "cached_input_price_per_million": 0.20},
+    "claude-haiku-5-5": {"input_price_per_million": 0.10, "output_price_per_million": 0.50, "cached_input_price_per_million": 0.01},
+}
+
 def _anthropic_catalog() -> list[dict[str, Any]]:
     key = os.getenv("ANTHROPIC_API_KEY")
     if not key:
@@ -154,6 +162,7 @@ def _anthropic_catalog() -> list[dict[str, Any]]:
             model_id = item.get("id")
             if not isinstance(model_id, str):
                 continue
+            pricing = ANTHROPIC_DOC_SPECS.get(model_id)
             output.append({
                 "provider": "anthropic",
                 "id": model_id,
@@ -168,7 +177,7 @@ def _anthropic_catalog() -> list[dict[str, Any]]:
                 "parameter_count": None,
                 "parameter_count_status": "NOT_PUBLISHED",
                 "modalities": item.get("capabilities"),
-                "pricing": None,
+                "pricing": pricing,
                 "replacement_id": DOCUMENTED_REPLACEMENTS["anthropic"].get(model_id),
                 "documentation": DOCS["anthropic"],
                 "metadata_source": "Anthropic Models API",
@@ -364,6 +373,10 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
                 "parameter_count_status": selected.get("parameter_count_status", "NOT_PUBLISHED"),
                 "metadata_source": selected.get("metadata_source"),
                 "lifecycle_source": selected.get("lifecycle_source"),
+                "pricing": selected.get("pricing"),
+                "input_price_per_million": selected.get("input_price_per_million"),
+                "cached_input_price_per_million": selected.get("cached_input_price_per_million"),
+                "output_price_per_million": selected.get("output_price_per_million"),
                 "documentation": selected.get("documentation"),
             }
         else:
