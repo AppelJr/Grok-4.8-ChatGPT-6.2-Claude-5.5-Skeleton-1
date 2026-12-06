@@ -395,6 +395,7 @@ def build_release_candidate(catalog: dict[str, Any], release_version: str = "6.2
         "source_catalog_observed_at": catalog.get("observed_at"),
         "roles": roles,
         "provider_status": catalog.get("providers", {}),
+        "documentation_status": catalog.get("documentation", {}),
         "promotion": "BLOCKED" if blockers else "CANDIDATE_ONLY",
         "blockers": blockers,
         "warnings": [
@@ -435,8 +436,21 @@ def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: s
         raise ValueError("release manifest version mismatch")
     if manifest.get("promotion") == "BLOCKED" or manifest.get("blockers"):
         raise ValueError("blocked release manifest cannot be applied")
+    documentation_status = manifest.get("documentation_status", {})
+    for provider in ("openai", "anthropic"):
+        if documentation_status.get(provider, {}).get("status") != "PASS":
+            raise ValueError(f"{provider} deprecation documentation is stale or unverified")
 
     roles = manifest.get("roles", {})
+    for role, binding in ROLE_BINDINGS.items():
+        if not binding.get("required", True):
+            continue
+        value = roles.get(role, {})
+        if not value.get("api_model_id") or value.get("lifecycle") != "active":
+            raise ValueError(f"required role {role} is not confirmed active")
+        if value.get("context_window_tokens") is None or value.get("max_output_tokens") is None:
+            raise ValueError(f"required role {role} lacks official context/output token limits")
+
     role_targets = {
         "luna": "GPT-6-Luna",
         "terra": "GPT-6.1-Terra",
