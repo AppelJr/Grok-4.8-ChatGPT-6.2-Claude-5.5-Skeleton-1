@@ -32,7 +32,7 @@ The documented API IDs are not all numbered 6.2. Release version 6.2 is the Sove
 | Cyber primary | gpt-6-cyber | 1.05M | Not separately published | 128K | $20 / $100 |
 | Cyber compatibility | gpt-5.6-cyber | 400K | Not separately published | 128K | $12.50 / $75 |
 
-GPT-6 Cyber requires Daybreak Red access and approval. GPT-5.6 Cyber is also available only to Daybreak Red customers. The separate legacy API alias gpt-daybreak-red-latest is deprecated and is disabled in the registry. The Daybreak Red program is an access boundary, not a current model ID.
+GPT-6 Cyber requires Daybreak Red access and approval. Its documentation also states that Privacy Standard Program approval is required for Zero Data Retention. GPT-5.6 Cyber is also available only to Daybreak Red customers. The separate legacy API alias gpt-daybreak-red-latest is deprecated and is disabled in the registry. The Daybreak Red program is an access boundary, not a current model ID.
 
 The model parameter count / trained weight count is not published in the cited provider model specifications. It must remain null / NOT_PUBLISHED. Never infer parameter counts from model names, token limits, pricing, or benchmark scores.
 
