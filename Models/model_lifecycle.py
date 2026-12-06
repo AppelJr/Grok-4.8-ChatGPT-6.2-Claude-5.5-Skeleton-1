@@ -464,6 +464,7 @@ def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: s
         if not model_id or value.get("status", "").startswith("UNRESOLVED"):
             if role in {"cyber_compat", "claude_cyber", "xai_primary"}:
                 registry[target]["enabled"] = False
+                registry[target]["catalog_verified"] = False
                 registry[target]["execution_status"] = "not_available_in_verified_catalog"
                 disabled.append(target)
                 continue
@@ -476,6 +477,7 @@ def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: s
         entry["max_input_tokens"] = value.get("max_input_tokens")
         entry["max_output_tokens"] = value.get("max_output_tokens")
         entry["enabled"] = True
+        entry["catalog_verified"] = True
         entry["execution_status"] = "catalog_verified_adapter_still_required"
         entry["catalog_manifest_sha256"] = digest
         applied.append(target)
