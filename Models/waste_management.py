@@ -243,6 +243,9 @@ class WasteManager:
             "compressed_bytes": len(compressed),
             "payload_sha256": checkpoint["payload_sha256"],
             "state_sha256": checkpoint["state_sha256"],
+            "checkpoint_sha256": checkpoint["checkpoint_sha256"],
+            "loss_prevention": checkpoint["loss_prevention"],
+            "eligible_for_rehydration": checkpoint["eligible_for_rehydration"],
             "state_location": "CHECKPOINT_READY_FOR_LOCAL_STORAGE",
         })
         return checkpoint
@@ -318,7 +321,7 @@ class WasteManager:
             "sequence": approved["sequence"],
             "epoch": approved["epoch"],
             "checkpoint_sha256": approved["checkpoint_sha256"],
-            "authorization": "explicit_gateone_acceptance",
+            "authorization": "explicit_caller_acceptance",
         })
         return approved
 
