@@ -151,6 +151,20 @@ class ChainRegistryTests(unittest.TestCase):
         registry["Claude-Fable-5.2"]["data_retention_accepted"] = True
         self.assertEqual(router.select_model("medical review", "medical", 0.95), "Claude-Fable-5.2")
 
+    def test_xai_routes_use_catalog_verified_api_ids(self):
+        registry = copy.deepcopy(MODEL_REGISTRY)
+        registry["Grok-4.7"]["catalog_verified"] = True
+        registry["Grok-4.20-Multi-Agent"]["catalog_verified"] = True
+        router = ChainOfCommandRouter(registry=registry)
+        self.assertEqual(
+            router.select_model("general request", "general", 0.10, provider_preference="xai"),
+            "Grok-4.7",
+        )
+        self.assertEqual(
+            router.select_model("research request", "general", 0.10, provider_preference="xai_multi_agent"),
+            "Grok-4.20-Multi-Agent",
+        )
+
     def test_security_council_contains_both_cyber_models(self):
         registry = copy.deepcopy(MODEL_REGISTRY)
         registry["GPT-6-Cyber"]["catalog_verified"] = True
