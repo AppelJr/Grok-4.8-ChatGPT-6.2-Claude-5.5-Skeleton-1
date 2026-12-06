@@ -59,8 +59,9 @@ To load a generated manifest into the router, set the local manifest path. The r
 
     SOVEREIGN_MODEL_MANIFEST=release/model-catalog-v6.2.json
     SOVEREIGN_MODEL_MANIFEST_ACCEPTED=1
+    SOVEREIGN_ANTHROPIC_30D_RETENTION_ACCEPTED=1
 
-The accepted manifest is hash-verified and applied to the in-memory registry only. The transition is written to the local evidence sink. A blocked manifest, hash mismatch, version mismatch, unresolved required role, or non-active model fails closed.
+The final variable is required only if Fable 5.2 or Mythos 5.2 should be enabled. Without it, those two models remain disabled and the medical route falls back to Opus 5.5. The accepted manifest is hash-verified and applied to the in-memory registry only. The transition is written to the local evidence sink. A blocked manifest, hash mismatch, version mismatch, unresolved required role, or non-active model fails closed.
 
 ## Cyber and security model lanes
 
