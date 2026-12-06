@@ -156,7 +156,6 @@ ANTHROPIC_DOC_SPECS = {
     "claude-opus-5-5": {"input_price_per_million": 4.00, "output_price_per_million": 20.00, "cached_input_price_per_million": 0.40},
     "claude-sonnet-5-5": {"input_price_per_million": 2.00, "output_price_per_million": 10.00, "cached_input_price_per_million": 0.20},
     "claude-haiku-5-5": {"input_price_per_million": 0.10, "output_price_per_million": 0.50, "cached_input_price_per_million": 0.01},
-    "claude-haiku-5-5": {"input_price_per_million": 0.10, "output_price_per_million": 0.50, "cached_input_price_per_million": 0.01},
 }
 
 def _anthropic_catalog() -> list[dict[str, Any]]:
