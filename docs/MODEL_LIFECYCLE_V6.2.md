@@ -72,6 +72,8 @@ The final variable is required only if Fable 5.2 or Mythos 5.2 should be enabled
 
 The xAI catalog is account-scoped. A model appearing in the authenticated catalog confirms current API availability to that key; absence is an availability signal, not an official retirement date. The runtime does not invent a retirement date or maximum output limit when xAI has not published one.
 
+The existing SuperGrok-4.8 and Grok-4.8 labels are preserved as Shortcut-level aliases, not asserted as canonical xAI API IDs. The API-backed xAI lane resolves to an authenticated, provider-listed model such as grok-4.7; the multi-agent lane resolves separately to grok-4.20-multi-agent-0309.
+
 ## Cyber and security model lanes
 
 - GPT-6 Cyber: primary specialized defensive security lane; Daybreak Red access is required.
