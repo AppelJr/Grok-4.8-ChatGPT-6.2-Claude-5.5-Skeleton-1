@@ -909,6 +909,7 @@ class ChainOfCommandRouter:
                 self.registry,
                 manifest_path,
                 accepted=accepted,
+                retention_accepted=os.getenv("SOVEREIGN_ANTHROPIC_30D_RETENTION_ACCEPTED", "").strip() == "1",
                 expected_version="6.2",
             )
 
