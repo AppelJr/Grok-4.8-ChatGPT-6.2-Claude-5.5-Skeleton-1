@@ -122,7 +122,7 @@ def _openai_catalog() -> list[dict[str, Any]]:
             "created_at": item.get("created"),
             "lifecycle": lifecycle,
             "shutdown_date": shutdown_date,
-            "max_input_tokens": None,
+            "max_input_tokens": spec.get("max_input_tokens"),
             "context_window_tokens": spec.get("context_window_tokens"),
             "max_output_tokens": spec.get("max_output_tokens"),
             "input_price_per_million": spec.get("input_price_per_million"),
@@ -132,6 +132,7 @@ def _openai_catalog() -> list[dict[str, Any]]:
             "modalities": ["text", "image"] if spec else None,
             "pricing": {
                 "input_per_million": spec.get("input_price_per_million"),
+                "cached_input_per_million": spec.get("cached_input_price_per_million"),
                 "output_per_million": spec.get("output_price_per_million"),
             } if spec else None,
             "replacement_id": DOCUMENTED_REPLACEMENTS["openai"].get(model_id),
@@ -236,12 +237,12 @@ def _xai_catalog() -> list[dict[str, Any]]:
     return output
 
 OPENAI_DOC_SPECS = {
-    "gpt-6-luna": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 0.10, "output_price_per_million": 0.50},
-    "gpt-6.1-terra": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 1.00, "output_price_per_million": 5.00},
-    "gpt-6.2-sol": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 2.00, "output_price_per_million": 10.00},
-    "gpt-6.2-astra": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 8.00, "output_price_per_million": 40.00},
+    "gpt-6-luna": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 0.10, "cached_input_price_per_million": 0.01, "output_price_per_million": 0.50},
+    "gpt-6.1-terra": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 1.00, "cached_input_price_per_million": 0.05, "output_price_per_million": 5.00},
+    "gpt-6.2-sol": {"context_window_tokens": 1050000, "max_input_tokens": 922000, "max_output_tokens": 128000, "input_price_per_million": 2.00, "cached_input_price_per_million": 0.10, "output_price_per_million": 10.00},
+    "gpt-6.2-astra": {"context_window_tokens": 1050000, "max_input_tokens": 922000, "max_output_tokens": 128000, "input_price_per_million": 8.00, "cached_input_price_per_million": 0.40, "output_price_per_million": 40.00},
     "gpt-6-cyber": {"context_window_tokens": 1050000, "max_output_tokens": 128000, "input_price_per_million": 20.00, "output_price_per_million": 100.00},
-    "gpt-5.6-cyber": {"context_window_tokens": 400000, "max_output_tokens": 128000, "input_price_per_million": 12.50, "output_price_per_million": 75.00},
+    "gpt-5.6-cyber": {"context_window_tokens": 400000, "max_output_tokens": 128000, "input_price_per_million": 12.50, "cached_input_price_per_million": 1.25, "output_price_per_million": 75.00},
 }
 
 def _fetch_documented_replacements(provider: str) -> dict[str, str]:
