@@ -130,7 +130,9 @@ class ChainRegistryTests(unittest.TestCase):
         self.assertTrue(expected.issubset(MODEL_REGISTRY))
 
     def test_selector_returns_registered_provider_roles(self):
-        router = ChainOfCommandRouter()
+        registry = copy.deepcopy(MODEL_REGISTRY)
+        registry["GPT-6-Cyber"]["catalog_verified"] = True
+        router = ChainOfCommandRouter(registry=registry)
         self.assertEqual(router.select_model("security review", "security", 0.95), "GPT-6-Cyber")
         self.assertEqual(router.select_model("write code", "general", 0.10), "GPT-6.2-Sol")
         self.assertEqual(router.select_model("classify a high volume dataset", "general", 0.10), "GPT-6-Luna")
@@ -138,11 +140,14 @@ class ChainRegistryTests(unittest.TestCase):
         self.assertEqual(router.select_model("medical review", "medical", 0.95), "Claude-Fable-5.2")
 
     def test_security_council_contains_both_cyber_models(self):
-        council = ChainOfCommandRouter().build_council("GPT-6-Cyber", "security", 0.95)
+        registry = copy.deepcopy(MODEL_REGISTRY)
+        registry["GPT-6-Cyber"]["catalog_verified"] = True
+        registry["GPT-5.6-Cyber"]["catalog_verified"] = True
+        council = ChainOfCommandRouter(registry=registry).build_council("GPT-6-Cyber", "security", 0.95)
         self.assertIn("GPT-6-Cyber", council)
         self.assertIn("GPT-5.6-Cyber", council)
         self.assertIn("GPT-6.2-Astra", council)
-        self.assertTrue(all(name in MODEL_REGISTRY for name in council))
+        self.assertTrue(all(name in registry for name in council))
 
 
 class WasteManagementTests(unittest.TestCase):
