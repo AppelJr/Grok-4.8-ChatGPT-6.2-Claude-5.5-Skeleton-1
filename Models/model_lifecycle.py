@@ -49,7 +49,8 @@ ROLE_BINDINGS = {
     "claude_reasoning": {"provider": "anthropic", "preferred_ids": ["claude-fable-5-2", "claude-mythos-5-2"], "family_patterns": [r"^claude-fable-[0-9.]+$", r"^claude-mythos-[0-9.]+$"], "purpose": "long_horizon_reasoning", "required": False},
     "claude_review": {"provider": "anthropic", "preferred_ids": ["claude-opus-5-5", "claude-sonnet-5-5"], "family_patterns": [r"^claude-opus-[0-9.]+$", r"^claude-sonnet-[0-9.]+$"], "purpose": "review_and_coding", "required": True},
     "claude_cyber": {"provider": "anthropic", "preferred_ids": ["claude-mythos-5-2"], "family_patterns": [r"^claude-mythos-[0-9.]+$"], "purpose": "verified_defensive_security", "required": False},
-    "xai_primary": {"provider": "xai", "preferred_ids": ["grok-4.8"], "family_patterns": [r"^grok-[0-9]+(?:\.[0-9]+)?$"], "purpose": "xai_daily_reasoning", "required": False},
+    "xai_primary": {"provider": "xai", "preferred_ids": ["grok-4.7"], "family_patterns": [r"^grok-[0-9]+(?:\.[0-9]+)?$"], "purpose": "xai_daily_reasoning", "required": False},
+    "xai_multi_agent": {"provider": "xai", "preferred_ids": ["grok-4.20-multi-agent-0309"], "family_patterns": [r"^grok-4\.20-multi-agent-[0-9]+$"], "purpose": "xai_multi_agent_reasoning", "required": False},
 }
 
 # Explicit provider-documented replacement relationships only.
@@ -185,24 +186,6 @@ XAI_DOC_SPECS = {
         "input_price_per_million": 2.00,
         "cached_input_price_per_million": 0.50,
         "output_price_per_million": 6.00,
-    },
-    "grok-4.6": {
-        "context_window_tokens": 500000,
-        "input_price_per_million": 2.00,
-        "cached_input_price_per_million": 0.50,
-        "output_price_per_million": 6.00,
-    },
-    "grok-4.5": {
-        "context_window_tokens": 500000,
-        "input_price_per_million": 2.00,
-        "cached_input_price_per_million": 0.30,
-        "output_price_per_million": 6.00,
-    },
-    "grok-4.3": {
-        "context_window_tokens": 1000000,
-        "input_price_per_million": 1.25,
-        "cached_input_price_per_million": 0.20,
-        "output_price_per_million": 2.50,
     },
     "grok-4.20-multi-agent-0309": {
         "context_window_tokens": 1000000,
@@ -462,6 +445,7 @@ def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: s
         "cyber_compat": "GPT-5.6-Cyber",
         "claude_cyber": "Claude-Mythos-5.2",
         "xai_primary": "Grok-4.7",
+        "xai_multi_agent": "Grok-4.20-Multi-Agent",
     }
     applied: list[str] = []
     disabled: list[str] = []
@@ -478,7 +462,7 @@ def apply_release_manifest(registry: dict[str, dict[str, Any]], manifest_path: s
             continue
         model_id = value.get("api_model_id")
         if not model_id or value.get("status", "").startswith("UNRESOLVED"):
-            if role in {"cyber_compat", "claude_reasoning", "claude_cyber", "xai_primary"}:
+            if role in {"cyber_compat", "claude_reasoning", "claude_cyber", "xai_primary", "xai_multi_agent"}:
                 registry[target]["enabled"] = False
                 registry[target]["catalog_verified"] = False
                 registry[target]["execution_status"] = "not_available_in_verified_catalog"
