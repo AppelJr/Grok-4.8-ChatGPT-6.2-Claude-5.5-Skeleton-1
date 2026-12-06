@@ -207,15 +207,16 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "documentation": "https://developers.openai.com/api/docs/models/gpt-5.6-cyber",
     },
 
-    # Daybreak Red is an access program, not a model identifier.
+    # Legacy Daybreak Red API alias; provider documentation marks it deprecated.
     "GPT-DayBreak-Red-latest": {
         "provider": "openai",
-        "api_model_id": "gpt-6-cyber",
-        "policy": "Daybreak Red access-gated defensive security lane",
-        "role": "security_access_alias",
-        "alias_for": "GPT-6-Cyber",
-        "access_tier": "Daybreak Red approval required",
-        "enabled": True,
+        "api_model_id": "gpt-daybreak-red-latest",
+        "policy": "deprecated security-model alias; do not route new requests here",
+        "role": "deprecated_security_alias",
+        "access_tier": "Daybreak Red program",
+        "enabled": False,
+        "execution_status": "provider_deprecated",
+        "documentation": "https://developers.openai.com/api/docs/models/gpt-daybreak-red-latest",
     },
 
     # Retained for old Shortcut payloads; not a provider API identifier.
