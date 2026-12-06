@@ -264,6 +264,15 @@ MODEL_REGISTRY: Dict[str, Dict[str, Any]] = {
         "documentation": "https://platform.claude.com/docs/en/models/overview",
     },
 
+    "Claude-Haiku-5.5": {
+        "provider": "anthropic",
+        "api_model_id": "claude-haiku-5-5",
+        "policy": "high-volume classification, extraction, and routing",
+        "role": "high_volume",
+        "enabled": True,
+        "documentation": "https://platform.claude.com/docs/en/models/overview",
+    },
+
     "Claude-Opus-5.5": {
         "provider": "anthropic",
         "api_model_id": "claude-opus-5-5",
@@ -1058,8 +1067,8 @@ class ChainOfCommandRouter:
 
         if modality not in {"text", "voice"}:
             raise ValueError("modality must be 'text' or 'voice'")
-        if provider_preference not in {"default", "openai", "xai", "luna", "terra", "xai_multi_agent"}:
-            raise ValueError("provider_preference must be default, openai, xai, luna, terra, or xai_multi_agent")
+        if provider_preference not in {"default", "openai", "xai", "luna", "terra", "xai_multi_agent", "anthropic_haiku"}:
+            raise ValueError("provider_preference must be default, openai, xai, luna, terra, xai_multi_agent, or anthropic_haiku")
 
         request_lower = request.lower()
 
@@ -1124,6 +1133,10 @@ class ChainOfCommandRouter:
             return "GPT-6.1-Terra"
         if provider_preference == "luna":
             return "GPT-6-Luna"
+        if provider_preference == "anthropic_haiku":
+            if self.registry.get("Claude-Haiku-5.5", {}).get("catalog_verified"):
+                return "Claude-Haiku-5.5"
+            return "Claude-Sonnet-5.5"
         if provider_preference == "xai_multi_agent":
             if self.registry.get("Grok-4.20-Multi-Agent", {}).get("catalog_verified"):
                 return "Grok-4.20-Multi-Agent"
